@@ -57,3 +57,9 @@ Vào tab **Lịch sử**, lọc theo tháng, loại hoặc trạng thái, rồi 
 
 ## Sau này: kết nối Sapo
 Khi Sapo cấp API key cho cửa hàng FnB, có thể thêm một Supabase Edge Function chạy định kỳ để kéo đơn hàng và tồn kho về. Key được lưu trong Supabase Secrets, không lưu trong repo này.
+
+### Email thông báo phiếu (tự động)
+- Phiếu mới → gửi chủ và quản lý (đã thêm email thật). Phiếu Hủy đơn POS có chữ **[Cần duyệt gấp]** ở tiêu đề.
+- Phiếu được duyệt / từ chối → gửi người gửi phiếu (nếu họ đã thêm email).
+- Gồm: Edge Function `supabase/functions/thong-bao` (tắt Verify JWT) + `supabase/003_thong_bao.sql` (trigger gọi hàm qua pg_net, lỗi gửi mail không bao giờ chặn việc lưu phiếu).
+- Secrets của Edge Function: `SMTP_USER` = hokinhdoanhdouyen@gmail.com, `SMTP_PASS` = mật khẩu ứng dụng Gmail (chủ quán tự dán, không đưa vào repo).
