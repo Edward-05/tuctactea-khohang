@@ -259,3 +259,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.email_dang_nhap(text) from public;
 grant execute on function public.email_dang_nhap(text) to anon, authenticated;
+
+-- ===== 8. Quyền cho service_role (Edge Function thong-bao) =====
+grant usage on schema public to service_role;
+grant select on public.phieu, public.nguoi_dung, public.hang to service_role;

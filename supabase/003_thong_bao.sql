@@ -30,3 +30,4 @@ end $$;
 drop trigger if exists thong_bao on public.phieu;
 create trigger thong_bao after insert or update on public.phieu
   for each row execute function public.goi_thong_bao();
+grant select, insert on public.thong_bao_da_gui to service_role;
