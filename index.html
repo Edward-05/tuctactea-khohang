@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Phiếu kho Túc Tắc Tea</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5d4b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Túc Tắc Kho">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -107,6 +114,16 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
 .acc{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:4px}
 .acc .val{margin:0;font-size:16px;color:var(--ink);word-break:break-all}
 .link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;min-height:32px;font-weight:500}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));border:1px solid var(--line);margin:0 0 16px}
+.kpi div{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.kpi b{display:block;font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--mut)}
+.kpi .money b{color:var(--brand)}.kpi .bad b{color:var(--no)}.kpi .warn b{color:var(--wait)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:14px;padding-top:8px;font-weight:700}
+.total b{font-size:22px;color:var(--brand);font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{font-weight:700;background:var(--head);border-top:2px solid #c9d0d7}
+.bar2{height:6px;background:var(--brand2);margin-top:3px}.bar2 i{display:block;height:100%;background:var(--brand)}
+#pushBan{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin:0 0 12px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 8px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
@@ -127,6 +144,7 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
     <a href="#gui">Gửi phiếu</a>
     <a href="#ton-kho">Tồn kho<span class="n" id="nHet" hidden></span></a>
     <a href="#duyet">Chờ duyệt<span class="n" id="nCho" hidden></span></a>
+    <a href="#doanh-thu" data-r="chu quan_ly nhan_vien xem">Doanh thu</a>
     <a href="#lich-su">Lịch sử</a>
     <a href="#danh-muc">Danh mục</a>
     <a href="#nhan-su" data-r="chu">Nhân sự</a>
@@ -151,6 +169,7 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
 
 <main class="wrap" id="app" hidden>
   <p class="note err" id="conn" hidden></p>
+  <div class="note" id="pushBan" hidden><span id="pushBanTxt">Bật thông báo để nhận báo hết hàng và phiếu chờ duyệt ngay trên máy này.</span><span><button class="pri" id="pushBanOn">Bật thông báo</button> <button id="pushBanNo">Để sau</button></span></div>
   <p class="note err" id="waiting" hidden>Tài khoản của bạn đã tạo nhưng <b>chưa được cấp quyền</b>. Báo chủ quán vào tab Nhân sự để cấp quyền, rồi tải lại trang.</p>
 
   <section id="gui">
@@ -187,6 +206,45 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
     </div>
     <p class="meta" id="tkMeta" style="margin:-4px 0 10px"></p>
     <div class="scroll tbl"><table class="stack" id="tk"><thead><tr><th>Nhóm</th><th>Mã</th><th>Tên hàng</th><th class="n">Tồn</th><th>ĐVT</th><th class="n">Mức tối thiểu</th><th>Trạng thái</th><th>Kiểm kê gần nhất</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="doanh-thu">
+    <h2 class="sec" style="margin-top:0">Hôm nay <span class="meta" id="hnNgay"></span></h2>
+    <div class="kpi" id="hnKpi"></div>
+    <div class="cols">
+      <div class="form" id="ccWrap">
+        <h2 class="sec">Chốt ca cuối ngày</h2>
+        <p class="meta" id="ccNote" style="margin:0">Nhập số tiền thu được khi đóng cửa. Báo cáo cuối ngày gửi lúc 22:00 sẽ lấy số này.</p>
+        <div class="grid">
+          <div><label for="ccNgay">Ngày</label><input type="date" id="ccNgay"></div>
+          <div><label for="ccDon">Số đơn bán</label><input id="ccDon" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <div class="grid">
+          <div><label for="ccTm">Tiền mặt (₫)</label><input id="ccTm" inputmode="numeric" placeholder="0" class="m"></div>
+          <div><label for="ccCk">Chuyển khoản / QR (₫)</label><input id="ccCk" inputmode="numeric" placeholder="0" class="m"></div>
+          <div><label for="ccKh">Khác: thẻ, app giao hàng (₫)</label><input id="ccKh" inputmode="numeric" placeholder="0" class="m"></div>
+        </div>
+        <div class="grid">
+          <div><label for="ccHuy">Số đơn hủy</label><input id="ccHuy" inputmode="numeric" placeholder="0"></div>
+          <div><label for="ccTienHuy">Giá trị đơn hủy (₫)</label><input id="ccTienHuy" inputmode="numeric" placeholder="0" class="m"></div>
+        </div>
+        <label for="ccGhi">Ghi chú ca</label><input id="ccGhi" placeholder="vd: thiếu 20.000 tiền lẻ, mưa vắng khách…">
+        <div class="total"><span>Tổng doanh thu</span><b id="ccTong">0 ₫</b></div>
+        <div class="row"><button class="pri" id="ccSave">Lưu chốt ca</button><span class="meta" id="ccMsg"></span></div>
+      </div>
+      <div>
+        <h2 class="sec">Tồn kho cần chú ý</h2>
+        <div class="scroll tbl"><table id="hnTon"><thead><tr><th>Hàng</th><th class="n">Tồn</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div>
+        <p class="meta" style="margin-top:6px"><a href="#ton-kho">Xem toàn bộ tồn kho</a></p>
+      </div>
+    </div>
+    <h2 class="sec">Theo dõi doanh thu theo ngày</h2>
+    <div class="filters">
+      <div><label for="dtM">Tháng</label><input type="month" id="dtM"></div>
+      <div><button id="dtXls" class="pri" style="width:100%">Xuất Excel doanh thu</button></div>
+    </div>
+    <div class="kpi" id="dtKpi"></div>
+    <div class="scroll tbl"><table class="stack" id="dt"><thead><tr><th>Ngày</th><th class="n">Tiền mặt</th><th class="n">Chuyển khoản</th><th class="n">Khác</th><th class="n">Tổng</th><th class="n">Số đơn</th><th class="n">TB / đơn</th><th class="n">Đơn hủy</th><th>Người chốt</th><th>Ghi chú</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
 
   <section id="duyet">
@@ -237,7 +295,11 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
       <div id="wEmMa" hidden><label for="emMa">Mã 6 số vừa gửi tới email mới</label><input id="emMa" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></div>
       <div class="row"><button class="pri" id="emBtn">Gửi mã xác nhận</button><span class="meta" id="emMsg"></span></div>
     </form>
-    <form id="pwForm" style="margin-top:28px">
+    <h2 class="sec">Thông báo trên thiết bị này</h2>
+    <p class="meta" id="pushInfo" style="margin:0 0 8px"></p>
+    <div class="row" style="margin-top:0"><button class="pri" id="pushOn">Bật thông báo</button><button id="pushOff" hidden>Tắt thông báo trên máy này</button></div>
+    <h2 class="sec">Đổi mật khẩu</h2>
+    <form id="pwForm">
       <label for="pwNew">Mật khẩu mới</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required>
       <div class="row"><button class="pri">Đổi mật khẩu</button><span class="meta" id="pwMsg"></span></div>
     </form>
@@ -357,10 +419,12 @@ async function boot(){
   $("duyetNote").textContent=isAdmin()?"Bấm Duyệt hoặc Từ chối (từ chối phải ghi lý do). Không tự duyệt phiếu của mình được, trừ chủ quán. Phiếu đã xử lý chỉ chủ quán đổi lại được.":"Chỉ chủ và quản lý được duyệt. Bạn xem được trạng thái phiếu ở đây.";
   if(!canSend()){$("send").disabled=true;$("sendMsg").textContent="Quyền Chỉ xem không gửi được phiếu."}
   route();
-  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon()]);
+  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa()]);
   sb.channel("kho").on("postgres_changes",{event:"*",schema:"public",table:"phieu"},()=>{debounce(loadPhieu);debounce(loadTon)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)}).subscribe();
-  addEventListener("focus",()=>{debounce(loadPhieu);debounce(loadTon)});
+    .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)})
+    .on("postgres_changes",{event:"*",schema:"public",table:"chot_ca"},()=>debounce(loadCa)).subscribe();
+  addEventListener("focus",()=>{debounce(loadPhieu);debounce(loadTon);debounce(loadCa)});
+  pushInit();
 }
 const timers={};function debounce(f){clearTimeout(timers[f.name]);timers[f.name]=setTimeout(f,400)}
 function connErr(e){$("conn").hidden=false;$("conn").textContent="Lỗi tải dữ liệu: "+errMsg(e)}
@@ -376,7 +440,7 @@ async function loadPhieu(){const {data,error}=await sb.from("phieu").select("*")
 const nm=id=>id?(people.get(id)?.ten||showUser(people.get(id)?.email)||"—"):"";
 
 /* ---------- routing ---------- */
-const views=["gui","ton-kho","duyet","lich-su","danh-muc","nhan-su","nhat-ky","tai-khoan"];
+const views=["gui","ton-kho","doanh-thu","duyet","lich-su","danh-muc","nhan-su","nhat-ky","tai-khoan"];
 function route(){if(!role||role==="moi")return;let v=location.hash.slice(1);
   const a=$("nav").querySelector(`a[href="#${CSS.escape(v)}"]`);if(!views.includes(v)||!a||a.hidden)v="gui";
   for(const s of views)$(s).classList.toggle("on",s===v);
@@ -455,7 +519,7 @@ function render(){if(!role||role==="moi")return;
   const mine=phieu.filter(p=>p.nguoi_gui===me).slice(0,30);
   $("mine").innerHTML=mine.length?mine.map(p=>card(p,"mine")).join(""):`<p class="empty">Bạn chưa gửi phiếu nào.</p>`;
   $("pending").innerHTML=pend.length?pend.map(p=>card(p,isAdmin()?"admin":"view")).join(""):`<p class="empty">Không có phiếu nào chờ duyệt.</p>`;
-  renderHist();renderItems();renderStaff()}
+  renderHist();renderItems();renderStaff();renderHomNay()}
 
 function histRows(){const m=$("fM").value,l=$("fL").value,s=$("fS").value,q=$("fQ").value.trim().toLowerCase(),out=[];
   for(const p of phieu){if(m&&!(p.ngay||"").startsWith(m))continue;if(l&&p.loai!==l)continue;if(s&&p.trang_thai!==s)continue;
@@ -486,7 +550,7 @@ $("tkG").innerHTML+=Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">${
 function tonRows(){const q=$("tkQ").value.trim().toLowerCase(),g=$("tkG").value,hide=$("tkHide").value==="1";
   return ton.filter(r=>(!g||r.nhom===g)&&(!q||(r.ma+" "+r.ten).toLowerCase().includes(q))&&(tkSt?r.trang_thai===tkSt:!(hide&&r.trang_thai==="chua")))}
 function renderTon(){if(!role||role==="moi")return;
-  const c={het:0,sap_het:0,con:0,chua:0};for(const r of ton)c[r.trang_thai]++;
+  const c={het:0,sap_het:0,con:0,chua:0};for(const r of ton)c[r.trang_thai]++;renderHomNay();
   $("nHet").hidden=!(c.het+c.sap_het);$("nHet").textContent=c.het+c.sap_het;
   $("tkSum").innerHTML=["het","sap_het","con","chua"].map(k=>`<button type="button" class="s-${k}" data-s="${k}" aria-pressed="${tkSt===k}"><b>${c[k]}</b><span class="meta">${TK[k]}</span></button>`).join("");
   const rows=tonRows(),ord={het:0,sap_het:1,con:2,chua:3};rows.sort((a,b)=>ord[a.trang_thai]-ord[b.trang_thai]||a.nhom.localeCompare(b.nhom)||a.ma.localeCompare(b.ma));
@@ -501,9 +565,19 @@ $("tk").addEventListener("change",async e=>{const i=e.target.closest(".minIn");i
   const {data,error}=await sb.from("hang").update({muc_toi_thieu:v,sua_luc:new Date().toISOString()}).eq("ma",i.dataset.ma).select("ma");
   if(error||!data?.length)return toast(error?errMsg(error):"Không có quyền");toast("Đã lưu mức tối thiểu "+i.dataset.ma);loadTon()});
 $("tkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const rows=tonRows();if(!rows.length)return toast("Không có dữ liệu để xuất");
-  const head=["Nhóm","Mã","Tên hàng","Tồn","ĐVT","Mức tối thiểu","Trạng thái","Ngày kiểm kê gần nhất","SL kiểm kê","Nhập sau kiểm kê","Xuất/hủy sau kiểm kê"];
-  const ws=XLSX.utils.aoa_to_sheet([["Tồn kho Túc Tắc Tea – xuất lúc "+new Date().toLocaleString("vi-VN")],[],head,...rows.map(r=>[r.nhom,r.ma,r.ten,r.trang_thai==="chua"?null:Number(r.ton),r.dvt||"",r.muc_toi_thieu==null?null:Number(r.muc_toi_thieu),TK[r.trang_thai],r.ngay_kiem_ke?vnDate(r.ngay_kiem_ke):"",r.sl_kiem_ke==null?null:Number(r.sl_kiem_ke),Number(r.nhap_sau_kk),Number(r.xuat_sau_kk)])]);
-  ws["!cols"]=[6,9,32,10,7,12,11,14,10,12,14].map(w=>({wch:w}));ws["!autofilter"]={ref:"A3:K"+(rows.length+3)};
+  /* Cột Tồn và Trạng thái là CÔNG THỨC: sửa số kiểm kê / nhập / xuất trong file là tự tính lại. */
+  const head=["Nhóm","Mã","Tên hàng","ĐVT","SL kiểm kê gần nhất","Ngày kiểm kê","Nhập sau kiểm kê","Xuất dùng + hư hỏng sau kiểm kê","Tồn hiện tại","Mức tối thiểu","Trạng thái","Cần nhập thêm"];
+  const R0=4,aoa=[["Tồn kho Túc Tắc Tea – xuất lúc "+new Date().toLocaleString("vi-VN")],["Tồn = Kiểm kê + Nhập − Xuất. Trạng thái: Hết hàng khi tồn ≤ 0, Sắp hết khi tồn ≤ mức tối thiểu. Chỉ tính phiếu đã duyệt."],[],head];
+  rows.forEach((r,i)=>{const n=R0+1+i,chua=r.trang_thai==="chua";
+    aoa.push([r.nhom,r.ma,r.ten,r.dvt||"",r.sl_kiem_ke==null?0:Number(r.sl_kiem_ke),r.ngay_kiem_ke?new Date(r.ngay_kiem_ke+"T00:00:00"):"",Number(r.nhap_sau_kk),Number(r.xuat_sau_kk),
+      {t:"n",f:`E${n}+G${n}-H${n}`},r.muc_toi_thieu==null?"":Number(r.muc_toi_thieu),
+      chua?"Chưa nhập":{t:"s",f:`IF(I${n}<=0,"Hết hàng",IF(AND(J${n}<>"",I${n}<=J${n}),"Sắp hết","Còn hàng"))`},
+      {t:"n",f:`IF(J${n}="",0,MAX(0,J${n}-I${n}))`}])});
+  const last=R0+rows.length;
+  aoa.push([],["","","Tổng số mặt hàng","",{t:"n",f:`COUNTA(B${R0+1}:B${last})`}],["","","Hết hàng","",{t:"n",f:`COUNTIF(K${R0+1}:K${last},"Hết hàng")`}],["","","Sắp hết","",{t:"n",f:`COUNTIF(K${R0+1}:K${last},"Sắp hết")`}]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});
+  ws["!cols"]=[6,9,32,7,12,12,12,16,12,12,12,12].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:L${last}`};
+  for(let n=R0+1;n<=last;n++)for(const c of"EGHIJL"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0.###"}
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ton kho");XLSX.writeFile(wb,"TucTacTea_TonKho_"+today()+".xlsx")};
 $("iNhom").innerHTML=Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">${k} · ${v}</option>`).join("");
 $("iMa").addEventListener("change",()=>{const i=items.get($("iMa").value.trim().toUpperCase());if(i){$("iTen").value=i.ten;$("iNhom").value=i.nhom;$("iDvt").value=i.dvt||""}});
@@ -519,13 +593,110 @@ $("staff").addEventListener("change",async e=>{const s=e.target.closest("select[
   const {data,error}=await sb.from("nguoi_dung").update({vai_tro:s.value}).eq("id",s.dataset.u).select("id");
   if(error||!data?.length){toast(error?errMsg(error):"Không đổi được");return loadPeople()}toast("Đã cập nhật vai trò");loadPeople()});
 
-const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Danh mục",nguoi_dung:"Nhân sự"};
+const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Danh mục",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca"};
 function diff(r){if(r.bang==="phieu"&&r.hanh_dong==="UPDATE")return (ST[r.cu?.trang_thai]||"")+" → "+(ST[r.moi?.trang_thai]||"")+(r.moi?.ghi_chu_duyet?" · "+r.moi.ghi_chu_duyet:"");
   if(r.bang==="nguoi_dung"&&r.hanh_dong==="UPDATE")return (ROLE[r.cu?.vai_tro]||"")+" → "+(ROLE[r.moi?.vai_tro]||"");
-  if(r.bang==="hang")return r.moi?.ten||r.cu?.ten||"";if(r.bang==="phieu")return LOAI[(r.moi||r.cu)?.loai]||"";return""}
+  if(r.bang==="hang")return r.moi?.ten||r.cu?.ten||"";
+  if(r.bang==="chot_ca"){const x=r.moi||r.cu;return "Ngày "+vnDate(x?.ngay)+": "+(r.cu&&r.moi?money(r.cu.tong)+" → ":"")+money(x?.tong)}if(r.bang==="phieu")return LOAI[(r.moi||r.cu)?.loai]||"";return""}
 async function loadLog(){const {data,error}=await sb.from("nhat_ky").select("*").order("id",{ascending:false}).limit(500);if(error)return toast(errMsg(error));
-  $("log").tBodies[0].innerHTML=data.length?data.map(r=>`<tr><td>${esc(vnTime(r.luc))}</td><td>${esc(r.nguoi?nm(r.nguoi):"Hệ thống")}</td><td>${ACT[r.hanh_dong]||esc(r.hanh_dong)} ${TBL[r.bang]||esc(r.bang)}</td><td>${esc(r.ban_ghi)}</td><td>${esc(diff(r))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">Chưa có thay đổi.</td></tr>`}
+  $("log").tBodies[0].innerHTML=data.length?data.map(r=>`<tr><td>${esc(vnTime(r.luc))}</td><td>${esc(r.nguoi?nm(r.nguoi):"Hệ thống")}</td><td>${ACT[r.hanh_dong]||esc(r.hanh_dong)} ${TBL[r.bang]||esc(r.bang)}</td><td>${esc(r.ban_ghi||(r.bang==="chot_ca"?vnDate((r.moi||r.cu)?.ngay):""))}</td><td>${esc(diff(r))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">Chưa có thay đổi.</td></tr>`}
 $("nkMore").onclick=loadLog;
+
+
+/* ---------- doanh thu / chốt ca ---------- */
+let ca=[];
+const THU=["CN","T2","T3","T4","T5","T6","T7"];
+const thu=d=>THU[new Date(d+"T00:00:00").getDay()];
+const fmtM=n=>Number(n||0).toLocaleString("vi-VN")+" ₫";
+$("ccNgay").value=today();$("dtM").value=today().slice(0,7);
+for(const i of document.querySelectorAll("#ccWrap input.m"))i.addEventListener("blur",()=>{if(i.value.trim())i.value=num(i.value).toLocaleString("vi-VN")});
+const ccTong=()=>num($("ccTm").value)+num($("ccCk").value)+num($("ccKh").value);
+for(const id of["ccTm","ccCk","ccKh"])$(id).addEventListener("input",()=>$("ccTong").textContent=fmtM(ccTong()));
+async function loadCa(){const {data,error}=await sb.from("chot_ca").select("*").order("ngay",{ascending:false}).limit(800);if(error)return connErr(error);ca=data;renderCa();renderHomNay();fillCa()}
+function fillCa(){const r=ca.find(x=>x.ngay===$("ccNgay").value);const f=(id,v)=>$(id).value=v?Number(v).toLocaleString("vi-VN"):"";
+  if(document.activeElement&&document.activeElement.closest("#ccWrap")&&document.activeElement.id!=="ccNgay")return;
+  f("ccTm",r?.tien_mat);f("ccCk",r?.chuyen_khoan);f("ccKh",r?.khac);f("ccDon",r?.so_don);f("ccHuy",r?.so_don_huy);f("ccTienHuy",r?.tien_huy);$("ccGhi").value=r?.ghi_chu||"";
+  $("ccTong").textContent=fmtM(ccTong());
+  $("ccMsg").textContent=r?`Đã chốt bởi ${nm(r.nguoi_tao)} lúc ${vnTime(r.tao_luc)}${r.sua_luc?` · sửa bởi ${nm(r.nguoi_sua)} lúc ${vnTime(r.sua_luc)}`:""}`:"Ngày này chưa chốt ca.";
+  $("ccSave").textContent=r?"Cập nhật chốt ca":"Lưu chốt ca"}
+$("ccNgay").addEventListener("change",fillCa);
+$("ccSave").onclick=async()=>{const ngay=$("ccNgay").value;if(!ngay)return toast("Chọn ngày");
+  const v={ngay,tien_mat:num($("ccTm").value),chuyen_khoan:num($("ccCk").value),khac:num($("ccKh").value),so_don:Math.round(num($("ccDon").value)),so_don_huy:Math.round(num($("ccHuy").value)),tien_huy:num($("ccTienHuy").value),ghi_chu:$("ccGhi").value.trim()||null};
+  if([v.tien_mat,v.chuyen_khoan,v.khac,v.so_don,v.so_don_huy,v.tien_huy].some(x=>x<0))return toast("Số tiền, số đơn không được âm");
+  if(!v.tien_mat&&!v.chuyen_khoan&&!v.khac&&!v.so_don)return toast("Nhập ít nhất doanh thu hoặc số đơn");
+  $("ccSave").disabled=true;const cu=ca.find(x=>x.ngay===ngay);
+  const {data,error}=cu?await sb.from("chot_ca").update(v).eq("ngay",ngay).select("ngay"):await sb.from("chot_ca").insert(v).select("ngay");
+  $("ccSave").disabled=false;
+  if(error)return toast(/duplicate|unique/i.test(error.message)?"Ngày này đã có người chốt ca. Nhờ quản lý sửa.":"Chưa lưu được: "+errMsg(error));
+  if(!data?.length)return toast("Bạn không có quyền sửa chốt ca này. Nhờ quản lý sửa.");
+  toast("Đã lưu chốt ca "+vnDate(ngay)+": "+fmtM(v.tien_mat+v.chuyen_khoan+v.khac));document.activeElement?.blur();loadCa()};
+function caThang(){const m=$("dtM").value;return ca.filter(r=>!m||r.ngay.startsWith(m)).sort((a,b)=>a.ngay.localeCompare(b.ngay))}
+function kpi(el,arr){$(el).innerHTML=arr.map(([v,t,c])=>`<div class="${c||""}"><b>${v}</b><span>${t}</span></div>`).join("")}
+function renderCa(){if(!role||role==="moi")return;const rows=caThang(),S=k=>rows.reduce((s,r)=>s+Number(r[k]||0),0);
+  const tong=S("tong"),don=S("so_don"),max=Math.max(1,...rows.map(r=>Number(r.tong)));
+  kpi("dtKpi",[[fmtM(tong),"Doanh thu tháng","money"],[don.toLocaleString("vi-VN"),"Số đơn"],[don?fmtM(Math.round(tong/don)):"–","Trung bình / đơn"],[rows.length?fmtM(Math.round(tong/rows.length)):"–","Trung bình / ngày ("+rows.length+" ngày)"],[S("so_don_huy")+" · "+fmtM(S("tien_huy")),"Đơn hủy",S("so_don_huy")?"bad":""]]);
+  const t=$("dt");t.tBodies[0].innerHTML=rows.length?[...rows].reverse().map(r=>`<tr class="click${r.ngay===$("ccNgay").value?" sel":""}" data-ngay="${r.ngay}"><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td><td class="n">${fmtM(r.tien_mat)}</td><td class="n">${fmtM(r.chuyen_khoan)}</td><td class="n">${fmtM(r.khac)}</td>
+    <td class="n"><b>${fmtM(r.tong)}</b><div class="bar2"><i style="width:${Math.round(100*r.tong/max)}%"></i></div></td><td class="n">${r.so_don}</td><td class="n">${r.so_don?fmtM(Math.round(r.tong/r.so_don)):"–"}</td>
+    <td class="n">${r.so_don_huy?`<span style="color:var(--no)">${r.so_don_huy} · ${fmtM(r.tien_huy)}</span>`:"0"}</td><td>${esc(nm(r.nguoi_tao))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join(""):`<tr><td colspan="10" class="empty">Tháng này chưa có ngày nào chốt ca.</td></tr>`;
+  t.tFoot.innerHTML=rows.length?`<tr><td>Cộng ${rows.length} ngày</td><td class="n">${fmtM(S("tien_mat"))}</td><td class="n">${fmtM(S("chuyen_khoan"))}</td><td class="n">${fmtM(S("khac"))}</td><td class="n">${fmtM(tong)}</td><td class="n">${don}</td><td class="n">${don?fmtM(Math.round(tong/don)):"–"}</td><td class="n">${S("so_don_huy")} · ${fmtM(S("tien_huy"))}</td><td></td><td></td></tr>`:""}
+$("dtM").addEventListener("input",renderCa);
+$("dt").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ngay]");if(!tr)return;$("ccNgay").value=tr.dataset.ngay;fillCa();renderCa();$("ccWrap").scrollIntoView({behavior:"smooth",block:"start"})});
+function renderHomNay(){if(!role||role==="moi")return;const d=today(),r=ca.find(x=>x.ngay===d),ph=phieu.filter(p=>p.ngay===d);
+  const het=ton.filter(x=>x.trang_thai==="het"),sap=ton.filter(x=>x.trang_thai==="sap_het");
+  $("hnNgay").textContent=thu(d)+", "+vnDate(d);
+  kpi("hnKpi",[[r?fmtM(r.tong):"Chưa chốt ca","Doanh thu hôm nay",r?"money":"warn"],[r?r.so_don:"–","Số đơn"],[het.length,"Hết hàng",het.length?"bad":""],[sap.length,"Sắp hết",sap.length?"warn":""],
+    [ph.length,"Phiếu hôm nay"],[phieu.filter(p=>p.trang_thai==="cho").length,"Đang chờ duyệt",phieu.some(p=>p.trang_thai==="cho")?"warn":""]]);
+  const list=[...het,...sap];
+  $("hnTon").tBodies[0].innerHTML=list.length?list.slice(0,30).map(x=>`<tr class="r-${x.trang_thai}"><td>${tag(x.nhom)} ${esc(x.ten)}</td><td class="n"><b>${fmtN(x.ton)}</b> ${esc(x.dvt||"")}</td><td><span class="st st-${x.trang_thai}">${TK[x.trang_thai]}</span></td></tr>`).join(""):`<tr><td colspan="3" class="empty">Không có hàng hết hoặc sắp hết.</td></tr>`}
+/* Excel doanh thu: cột Tổng, TB/đơn, dòng cộng đều là công thức Excel. */
+$("dtXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const rows=caThang();if(!rows.length)return toast("Tháng này chưa có dữ liệu");
+  const m=$("dtM").value,head=["Ngày","Thứ","Tiền mặt","Chuyển khoản / QR","Khác","Tổng doanh thu","Số đơn","TB / đơn","Số đơn hủy","Giá trị hủy","Tỷ lệ hủy","Người chốt","Ghi chú"];
+  const R0=3,aoa=[["Doanh thu Túc Tắc Tea – tháng "+m.slice(5)+"/"+m.slice(0,4)],[],head];
+  rows.forEach((r,i)=>{const n=R0+1+i;aoa.push([new Date(r.ngay+"T00:00:00"),thu(r.ngay),Number(r.tien_mat),Number(r.chuyen_khoan),Number(r.khac),{t:"n",f:`SUM(C${n}:E${n})`},Number(r.so_don),{t:"n",f:`IF(G${n}>0,F${n}/G${n},0)`},Number(r.so_don_huy),Number(r.tien_huy),{t:"n",f:`IF(G${n}+I${n}>0,I${n}/(G${n}+I${n}),0)`},nm(r.nguoi_tao),r.ghi_chu||""])});
+  const a=R0+1,b=R0+rows.length,T=b+1;
+  aoa.push(["TỔNG THÁNG","",...["C","D","E","F","G"].map(c=>({t:"n",f:`SUM(${c}${a}:${c}${b})`})),{t:"n",f:`IF(G${T}>0,F${T}/G${T},0)`},{t:"n",f:`SUM(I${a}:I${b})`},{t:"n",f:`SUM(J${a}:J${b})`},{t:"n",f:`IF(G${T}+I${T}>0,I${T}/(G${T}+I${T}),0)`}]);
+  aoa.push(["TB / NGÀY","",...["C","D","E","F","G"].map(c=>({t:"n",f:`AVERAGE(${c}${a}:${c}${b})`}))]);
+  aoa.push(["CAO NHẤT","",...["C","D","E","F","G"].map(c=>({t:"n",f:`MAX(${c}${a}:${c}${b})`}))]);
+  aoa.push(["Số ngày đã chốt","",{t:"n",f:`COUNT(A${a}:A${b})`}]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});
+  for(let n=a;n<=T+2;n++){for(const c of"CDEFHJ"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0"}const k=ws["K"+n];if(k)k.z="0.0%";const g=ws["G"+n];if(g&&n>T)g.z="#,##0.0"}
+  ws["!cols"]=[12,5,14,16,12,16,9,12,10,12,9,16,36].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:M${b}`};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Doanh thu "+m);XLSX.writeFile(wb,"TucTacTea_DoanhThu_"+m+".xlsx")};
+
+/* ---------- thông báo đẩy ---------- */
+const FN=cfg.url+"/functions/v1/thong-bao";
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+let swReg=null;
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushInit(){
+  if("serviceWorker" in navigator)swReg=await navigator.serviceWorker.register("sw.js").catch(()=>null);
+  await pushState()}
+async function pushState(){const info=$("pushInfo");let sub=null;
+  if(!pushOK()||!swReg){info.textContent=isIOS&&!standalone?"Trên iPhone/iPad: mở app bằng Safari → bấm nút Chia sẻ → Thêm vào MH chính, rồi mở app từ biểu tượng Túc Tắc Kho trên màn hình chính và bật thông báo ở đây (cần iOS 16.4 trở lên).":"Trình duyệt này không hỗ trợ thông báo đẩy. Dùng Chrome, Edge hoặc Safari bản mới.";
+    $("pushOn").hidden=true;$("pushOff").hidden=true;banner(false);return}
+  sub=await swReg.pushManager.getSubscription();
+  const den=Notification.permission==="denied";
+  info.textContent=den?"Bạn đã chặn thông báo cho trang này. Mở cài đặt trình duyệt (biểu tượng ổ khóa cạnh địa chỉ trang) → Thông báo → Cho phép, rồi tải lại trang.":
+    sub?"Đang bật trên máy này. "+(isAdmin()?"Bạn sẽ nhận: phiếu mới chờ duyệt, hàng hết / sắp hết, báo cáo cuối ngày 22:00.":"Bạn sẽ nhận: phiếu của bạn được duyệt hoặc bị từ chối."):"Chưa bật trên máy này. Mỗi điện thoại, laptop cần bật riêng một lần.";
+  $("pushOn").hidden=!!sub||den;$("pushOff").hidden=!sub;
+  banner(!sub&&!den&&isAdmin()&&localStorage.getItem("pushNo")!==today())}
+function banner(show){$("pushBan").hidden=!show}
+async function pushEnable(){try{
+  if(!swReg)throw new Error("Chưa sẵn sàng, tải lại trang");
+  const perm=await Notification.requestPermission();if(perm!=="granted"){await pushState();return toast("Chưa được phép gửi thông báo")}
+  const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({khoa:1})});const j=await r.json();if(!j.khoa)throw new Error(j.loi||"không lấy được khóa");
+  let sub=await swReg.pushManager.getSubscription();
+  if(sub&&sub.options?.applicationServerKey){const cur=new Uint8Array(sub.options.applicationServerKey),want=b64u(j.khoa);if(cur.length!==want.length||cur.some((x,i)=>x!==want[i])){await sub.unsubscribe();sub=null}}
+  if(!sub)sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(j.khoa)});
+  const k=sub.toJSON().keys;const {error}=await sb.rpc("dang_ky_push",{p_endpoint:sub.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_thiet_bi:navigator.userAgent});if(error)throw error;
+  swReg.showNotification("Đã bật thông báo Túc Tắc Tea",{body:"Máy này sẽ nhận báo hết hàng, phiếu chờ duyệt và báo cáo cuối ngày.",icon:"icons/icon-192.png"});
+  toast("Đã bật thông báo trên máy này")}catch(e){toast("Chưa bật được: "+errMsg(e))}
+  pushState()}
+$("pushOn").onclick=pushEnable;$("pushBanOn").onclick=pushEnable;
+$("pushBanNo").onclick=()=>{localStorage.setItem("pushNo",today());banner(false)};
+$("pushOff").onclick=async()=>{const sub=await swReg?.pushManager.getSubscription();if(sub){await sb.rpc("huy_push",{p_endpoint:sub.endpoint});await sub.unsubscribe()}toast("Đã tắt thông báo trên máy này");pushState()};
 
 /* ---------- Excel ---------- */
 $("xls").onclick=()=>{const rows=histRows();if(!rows.length)return toast("Không có dữ liệu để xuất");if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
