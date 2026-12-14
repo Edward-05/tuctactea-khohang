@@ -124,10 +124,10 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
 
 <div id="login" hidden>
   <h2 id="lgTitle">Đăng nhập</h2>
-  <p class="meta" id="lgSub">Dùng email và mật khẩu chủ quán đã cấp, hoặc tự đăng ký rồi chờ chủ quán cấp quyền.</p>
+  <p class="meta" id="lgSub">Dùng tên đăng nhập và mật khẩu của bạn, hoặc tự đăng ký rồi chờ chủ quán cấp quyền.</p>
   <form id="lgForm">
     <div id="wTen" hidden><label for="lgTen">Họ tên</label><input id="lgTen" autocomplete="name"></div>
-    <label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="email" required>
+    <label for="lgEmail">Tên đăng nhập</label><input id="lgEmail" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="vd: lan.thungan" required>
     <div id="wPass"><label for="lgPass">Mật khẩu</label><input id="lgPass" type="password" autocomplete="current-password" minlength="6"></div>
     <div class="row"><button class="pri" id="lgBtn">Đăng nhập</button></div>
   </form>
@@ -197,7 +197,7 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
 
   <section id="nhan-su">
     <p class="note">Người mới đăng ký ở trạng thái “Chờ cấp quyền”. Chọn vai trò cho từng người: Quản lý được duyệt phiếu và sửa danh mục; Nhân viên chỉ gửi phiếu; Chỉ xem không gửi được gì.</p>
-    <div class="scroll tbl"><table class="stack" id="staff"><thead><tr><th>Họ tên</th><th>Email</th><th>Ngày đăng ký</th><th>Vai trò</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll tbl"><table class="stack" id="staff"><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Ngày đăng ký</th><th>Vai trò</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section id="nhat-ky">
@@ -242,18 +242,24 @@ let mode="dn";
 function setMode(m){mode=m;$("wTen").hidden=m!=="dk";$("wPass").hidden=m==="qm";
   $("lgTitle").textContent={dn:"Đăng nhập",dk:"Đăng ký tài khoản",qm:"Lấy lại mật khẩu"}[m];
   $("lgBtn").textContent={dn:"Đăng nhập",dk:"Đăng ký",qm:"Gửi email đặt lại"}[m];
+  $("lgEmail").placeholder=m==="qm"?"Email đã đăng ký":"vd: lan.thungan";
   for(const b of document.querySelectorAll("#login .link"))b.hidden=b.dataset.m===m||(m!=="dn"&&b.dataset.m!=="dn");
   $("lgPass").autocomplete=m==="dk"?"new-password":"current-password";$("lgMsg").hidden=true}
 document.querySelectorAll("#login .link").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 const lgMsg=t=>{$("lgMsg").hidden=false;$("lgMsg").textContent=t};
-$("lgForm").onsubmit=async e=>{e.preventDefault();const email=$("lgEmail").value.trim(),pw=$("lgPass").value;$("lgBtn").disabled=true;
-  try{
+/* Tên đăng nhập -> email nội bộ. Gõ email thật (có @) thì dùng nguyên. */
+const MIEN="@tuctactea.app";
+function toEmail(v){v=v.trim().toLowerCase();if(v.includes("@"))return v;
+  if(!/^[a-z0-9._-]{3,30}$/.test(v))throw new Error("Tên đăng nhập 3–30 ký tự, chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.");return v+MIEN}
+const showUser=e=>(e||"").endsWith(MIEN)?e.slice(0,-MIEN.length):(e||"");
+$("lgForm").onsubmit=async e=>{e.preventDefault();const pw=$("lgPass").value;$("lgBtn").disabled=true;
+  try{const email=toEmail($("lgEmail").value);
     if(mode==="dn"){const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
     else if(mode==="dk"){if(pw.length<6)throw new Error("Mật khẩu tối thiểu 6 ký tự");
       const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{ten:$("lgTen").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-      if(!data.session)lgMsg("Đã đăng ký. Mở email để xác nhận, rồi quay lại đăng nhập.")}
-    else{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;lgMsg("Đã gửi email đặt lại mật khẩu.")}
-  }catch(err){lgMsg(/Invalid login/i.test(err.message)?"Sai email hoặc mật khẩu.":err.message)}
+      if(!data.session)lgMsg(email.endsWith(MIEN)?"Đã đăng ký nhưng chưa vào được. Báo chủ quán kiểm tra cài đặt xác nhận email.":"Đã đăng ký. Mở email để xác nhận, rồi quay lại đăng nhập.")}
+    else{if(email.endsWith(MIEN))throw new Error("Tài khoản bằng tên đăng nhập không lấy lại qua email được. Báo chủ quán để được hỗ trợ.");const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;lgMsg("Đã gửi email đặt lại mật khẩu.")}
+  }catch(err){lgMsg(/Invalid login/i.test(err.message)?"Sai tên đăng nhập hoặc mật khẩu.":err.message)}
   $("lgBtn").disabled=false};
 
 sb.auth.onAuthStateChange((ev,session)=>{
@@ -270,7 +276,7 @@ async function boot(){
   const {data:prof,error}=await sb.from("nguoi_dung").select("*").eq("id",me).maybeSingle();
   if(error||!prof){$("conn").hidden=false;$("app").hidden=false;$("conn").textContent="Không tải được tài khoản: "+(error?.message||"chưa có hồ sơ. Kiểm tra đã chạy schema.sql trước khi đăng ký.");return}
   role=prof.vai_tro;
-  $("who").innerHTML=`<b>${esc(prof.ten||prof.email)}</b> <span class="role">${ROLE[role]}</span> <button id="out">Đăng xuất</button>`;
+  $("who").innerHTML=`<b>${esc(prof.ten||showUser(prof.email))}</b> <span class="role">${ROLE[role]}</span> <button id="out">Đăng xuất</button>`;
   $("out").onclick=()=>sb.auth.signOut();
   $("app").hidden=false;
   if(role==="moi"){$("waiting").hidden=false;for(const s of document.querySelectorAll("section"))s.classList.remove("on");return}
@@ -294,7 +300,7 @@ async function loadPeople(){const {data,error}=await sb.from("nguoi_dung").selec
 async function loadPhieu(){const {data,error}=await sb.from("phieu").select("*").order("gui_luc",{ascending:false}).limit(3000);if(error)return connErr(error);
   $("conn").hidden=true;phieu=data;const ids=new Set(data.flatMap(p=>[p.nguoi_gui,p.nguoi_duyet]).filter(Boolean));
   if([...ids].some(i=>!people.has(i)))await loadPeople();render()}
-const nm=id=>id?(people.get(id)?.ten||people.get(id)?.email||"—"):"";
+const nm=id=>id?(people.get(id)?.ten||showUser(people.get(id)?.email)||"—"):"";
 
 /* ---------- routing ---------- */
 const views=["gui","duyet","lich-su","danh-muc","nhan-su","nhat-ky"];
@@ -407,7 +413,7 @@ $("iSave").onclick=async()=>{const ma=$("iMa").value.trim().toUpperCase(),ten=$(
   if(error)return toast(errMsg(error));toast("Đã lưu "+ma);loadItems()};
 
 function renderStaff(){if(role!=="chu")return;
-  $("staff").tBodies[0].innerHTML=[...people.values()].map(p=>`<tr><td>${esc(p.ten)}</td><td>${esc(p.email)}</td><td>${vnDate((p.tao_luc||"").slice(0,10))}</td><td>${p.id===me?`<span class="role">${ROLE[p.vai_tro]}</span>`:
+  $("staff").tBodies[0].innerHTML=[...people.values()].map(p=>`<tr><td>${esc(p.ten)}</td><td>${esc(showUser(p.email))}</td><td>${vnDate((p.tao_luc||"").slice(0,10))}</td><td>${p.id===me?`<span class="role">${ROLE[p.vai_tro]}</span>`:
     `<select data-u="${esc(p.id)}" aria-label="Vai trò">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${k===p.vai_tro?"selected":""}>${v}</option>`).join("")}</select>`}</td></tr>`).join("")}
 $("staff").addEventListener("change",async e=>{const s=e.target.closest("select[data-u]");if(!s)return;
   const {data,error}=await sb.from("nguoi_dung").update({vai_tro:s.value}).eq("id",s.dataset.u).select("id");
