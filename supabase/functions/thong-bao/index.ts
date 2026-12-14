@@ -2,13 +2,15 @@
 // Gọi từ trigger Postgres (supabase/003_thong_bao.sql) với body {"id": "<phieu id>"}.
 // Hàm tự đọc phiếu từ CSDL, nên body giả mạo không đổi được nội dung thư;
 // bảng thong_bao_da_gui chặn gửi lặp cùng một sự kiện.
-// Secrets cần đặt (Edge Functions → Secrets): SMTP_USER, SMTP_PASS. Tùy chọn: APP_URL.
+// Secrets cần đặt (Edge Functions → Secrets): SMTP_USER, SMTP_PASS.
+// Tùy chọn: BAO_CAO_CC (email phụ nhận bản sao mọi thông báo, cách nhau dấu phẩy), APP_URL.
 import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", KH: "Khác" };
 const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86" };
 const NOI_BO = "@tuctactea.app";
+const CC = (Deno.env.get("BAO_CAO_CC") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 const APP = Deno.env.get("APP_URL") ?? "https://edward-05.github.io/tuctactea-khohang/";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -64,8 +66,9 @@ Deno.serve(async (req) => {
       html = noiDung(p, ten(p.nguoi_gui), ok ? "Phiếu đã được duyệt" : "Phiếu bị từ chối",
         `Người duyệt: <b>${esc(ten(p.nguoi_duyet))}</b>${p.ghi_chu_duyet ? ` · Lý do: ${esc(p.ghi_chu_duyet)}` : ""}`);
     }
-    if (!to.length) return new Response("khong co nguoi nhan", { status: 200 });
-    await mail.sendMail({ from: `"Túc Tắc Tea" <${Deno.env.get("SMTP_USER")}>`, to, subject, html });
+    const cc = CC.filter((x) => !to.includes(x));
+    if (!to.length && !cc.length) return new Response("khong co nguoi nhan", { status: 200 });
+    await mail.sendMail({ from: `"Túc Tắc Tea" <${Deno.env.get("SMTP_USER")}>`, to: to.length ? to : cc, cc: to.length ? cc : undefined, subject, html });
     return new Response("ok", { status: 200 });
   } catch (e) {
     console.error(e);

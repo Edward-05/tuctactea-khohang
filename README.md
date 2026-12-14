@@ -62,7 +62,7 @@ Khi Sapo cấp API key cho cửa hàng FnB, có thể thêm một Supabase Edge 
 - Phiếu mới → gửi chủ và quản lý (đã thêm email thật). Phiếu Hủy đơn POS có chữ **[Cần duyệt gấp]** ở tiêu đề.
 - Phiếu được duyệt / từ chối → gửi người gửi phiếu (nếu họ đã thêm email).
 - Gồm: Edge Function `supabase/functions/thong-bao` (tắt Verify JWT) + `supabase/003_thong_bao.sql` (trigger gọi hàm qua pg_net, lỗi gửi mail không bao giờ chặn việc lưu phiếu).
-- Secrets của Edge Function: `SMTP_USER` = hokinhdoanhdouyen@gmail.com, `SMTP_PASS` = mật khẩu ứng dụng Gmail (chủ quán tự dán, không đưa vào repo).
+- Secrets của Edge Function: `SMTP_USER` = Gmail gửi (Gmail của chủ quán), `SMTP_PASS` = mật khẩu ứng dụng của Gmail đó (chủ quán tự dán, không đưa vào repo), `BAO_CAO_CC` = email phụ nhận bản sao mọi thông báo.
 
 ### Tồn kho tự tính (khi chưa nối Sapo)
 - `supabase/004_ton_kho.sql`: thêm loại phiếu **XD Xuất dùng**, cột `hang.muc_toi_thieu`, view `ton_kho`.
