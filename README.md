@@ -1,0 +1,53 @@
+# Phiếu kho Túc Tắc Tea
+
+App nội bộ cho quán: nhân viên gửi phiếu (nhập hàng, kiểm kê, hư hỏng, hủy đơn POS), chủ hoặc quản lý duyệt. Có lịch sử, danh mục hàng có màu theo nhóm, nhật ký thay đổi và xuất Excel.
+Sapo FnB vẫn là hệ thống bán hàng và tự trừ kho. App này lo phần duyệt phiếu ngoài bán hàng.
+
+- Giao diện: GitHub Pages (file tĩnh trong repo này)
+- Đăng nhập, dữ liệu, phân quyền: Supabase (gói miễn phí)
+
+## Vai trò
+
+| Vai trò | Xem phiếu | Gửi phiếu | Duyệt / từ chối | Sửa danh mục | Cấp quyền | Xem nhật ký |
+|---|---|---|---|---|---|---|
+| Chủ quán | ✓ | ✓ | ✓ (cả phiếu của mình, mở lại phiếu đã xử lý) | ✓ | ✓ | ✓ |
+| Quản lý | ✓ | ✓ | ✓ (không tự duyệt phiếu của mình) | ✓ | | ✓ |
+| Nhân viên | ✓ | ✓ (rút lại khi còn chờ duyệt) | | | | |
+| Chỉ xem | ✓ | | | | | |
+| Chờ cấp quyền | | | | | | |
+
+Các quy tắc được khóa ngay trong cơ sở dữ liệu, không chỉ trên giao diện:
+- Đã gửi phiếu thì không ai sửa được nội dung.
+- Từ chối phải ghi lý do. Phiếu hủy đơn và phiếu hư hỏng phải ghi lý do.
+- Người duyệt và thời điểm duyệt được hệ thống tự ghi, không khai tay được.
+- Mọi thay đổi được ghi vào nhật ký, và không ai xóa được nhật ký.
+
+## Cài đặt (làm 1 lần)
+
+### 1. Tạo cơ sở dữ liệu Supabase
+1. Vào https://supabase.com, đăng ký và bấm **New project**. Chọn Region **Southeast Asia (Singapore)** rồi đặt mật khẩu database (lưu lại).
+2. Mở **SQL Editor** → **New query**, dán toàn bộ file [`supabase/schema.sql`](supabase/schema.sql) rồi bấm **Run**.
+3. Tạo một query mới, dán file [`supabase/seed_hang.sql`](supabase/seed_hang.sql) rồi bấm **Run**. Bước này nạp 128 mặt hàng.
+4. Vào **Authentication → URL Configuration** và đặt **Site URL** = `https://edward-05.github.io/tuctactea-khohang/`.
+5. Vào **Project Settings → API** (hoặc nút **Connect**) và chép **Project URL** cùng khóa **anon / publishable**.
+
+### 2. Điền cấu hình
+Mở file `config.js`, điền `url` và `anonKey`, rồi lưu (commit).
+Khóa anon được phép để công khai. **Không bao giờ** dán khóa `service_role` / `secret` vào đây.
+
+### 3. Bật GitHub Pages
+Vào repo → **Settings → Pages** → Source: **Deploy from a branch**, Branch: `main` / `(root)` → **Save**.
+Link app: https://edward-05.github.io/tuctactea-khohang/
+
+### 4. Tạo tài khoản
+1. **Chủ quán đăng ký trước tiên.** Người đăng ký đầu tiên tự động có vai trò Chủ quán.
+2. Gửi link cho quản lý và nhân viên để họ tự đăng ký. Họ sẽ ở trạng thái *Chờ cấp quyền* và chưa thấy gì.
+3. Chủ quán vào tab **Nhân sự** và chọn vai trò cho từng người.
+
+Supabase mặc định bắt xác nhận email. Nếu không muốn bước này, tắt ở **Authentication → Providers → Email → Confirm email**.
+
+## Xuất Excel
+Vào tab **Lịch sử**, lọc theo tháng, loại hoặc trạng thái, rồi bấm **Xuất Excel**. File có một dòng cho mỗi mặt hàng của mỗi phiếu, kèm người gửi, người duyệt, thời điểm và ghi chú.
+
+## Sau này: kết nối Sapo
+Khi Sapo cấp API key cho cửa hàng FnB, có thể thêm một Supabase Edge Function chạy định kỳ để kéo đơn hàng và tồn kho về. Key được lưu trong Supabase Secrets, không lưu trong repo này.
