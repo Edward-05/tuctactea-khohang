@@ -193,3 +193,10 @@ do $$ begin
   begin alter publication supabase_realtime add table public.phieu; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.hang;  exception when duplicate_object then null; end;
 end $$;
+
+-- ---------- 6. Quyền truy cập API (cần khi project tắt "Grant API access to new tables automatically") ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.nguoi_dung, public.hang, public.phieu to authenticated;
+grant select on public.nhat_ky to authenticated;
+grant execute on function public.vai_tro() to authenticated;
+revoke all on public.nguoi_dung, public.hang, public.phieu, public.nhat_ky from anon;
