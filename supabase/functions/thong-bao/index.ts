@@ -8,6 +8,7 @@
 import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
+import * as XLSX from "npm:xlsx@0.18.5";
 
 const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", KH: "Khác" };
 const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86" };
@@ -38,11 +39,11 @@ async function nguoiDung(): Promise<ND[]> {
 }
 const quanLy = (nd: ND[]) => nd.filter((u) => ["chu", "quan_ly"].includes(u.vai_tro));
 
-async function guiMail(to: string[], subject: string, html: string) {
+async function guiMail(to: string[], subject: string, html: string, attachments?: { filename: string; content: Uint8Array }[]) {
   to = [...new Set(to.filter(thatEmail))];
   const cc = CC.filter((x) => !to.includes(x));
   if (!to.length && !cc.length) return false;
-  await mail.sendMail({ from: `"Túc Tắc Tea" <${Deno.env.get("SMTP_USER")}>`, to: to.length ? to : cc, cc: to.length && cc.length ? cc : undefined, subject, html });
+  await mail.sendMail({ from: `"Túc Tắc Tea" <${Deno.env.get("SMTP_USER")}>`, to: to.length ? to : cc, cc: to.length && cc.length ? cc : undefined, subject, html, attachments });
   return true;
 }
 
@@ -167,8 +168,8 @@ async function baoCaoNgay() {
   const thang = ngay.slice(0, 7);
   const [nd, tk, ph, cc] = await Promise.all([
     nguoiDung(),
-    db.from("ton_kho").select("ma,ten,nhom,dvt,ton,muc_toi_thieu,trang_thai").in("trang_thai", ["het", "sap_het"]).order("nhom").order("ma"),
-    db.from("phieu").select("so,loai,trang_thai,ngay,tien,ma_don,ghi_chu").eq("ngay", ngay),
+    db.from("ton_kho").select("*").order("nhom").order("ma"),
+    db.from("phieu").select("*").eq("ngay", ngay).order("gui_luc"),
     db.from("chot_ca").select("*").gte("ngay", thang + "-01").lte("ngay", ngay).order("ngay"),
   ]);
   for (const r of [tk, ph, cc]) if (r.error) throw r.error;
@@ -177,6 +178,8 @@ async function baoCaoNgay() {
   const phieu = ph.data ?? [];
   const dem = (f: (p: any) => boolean) => phieu.filter(f).length;
   const het = (tk.data ?? []).filter((r) => r.trang_thai === "het"), sap = (tk.data ?? []).filter((r) => r.trang_thai === "sap_het");
+  const ten = (uid: string) => { const u = nd.find((x) => x.id === uid); return u?.ten || u?.ten_dang_nhap || ""; };
+  const file = fileExcel(ngay, cc.data ?? [], tk.data ?? [], phieu, ten);
 
   const dt = ca
     ? bang(["Khoản", "Số tiền"], [["Tiền mặt", tien(ca.tien_mat)], ["Chuyển khoản / QR", tien(ca.chuyen_khoan)], ["Khác (thẻ, app giao hàng…)", tien(ca.khac)],
@@ -193,15 +196,68 @@ async function baoCaoNgay() {
     `<h3 style="font-size:15px;margin:16px 0 6px">1. Doanh thu</h3>${dt}
 <p style="color:#5f6b7a;font-size:13px">Lũy kế tháng ${thang.slice(5)}/${thang.slice(0, 4)}: <b>${tien(thangTong)}</b> · ${so(thangDon)} đơn · ${(cc.data ?? []).length} ngày đã chốt ca.</p>
 <h3 style="font-size:15px;margin:16px 0 6px">2. Tồn kho cần chú ý (${het.length} hết, ${sap.length} sắp hết)</h3>${tonHtml}
-<h3 style="font-size:15px;margin:16px 0 6px">3. Phiếu kho trong ngày (${phieu.length})</h3>${phieu.length ? phHtml : `<p style="color:#5f6b7a">Không có phiếu nào.</p>`}`, "#doanh-thu");
+<h3 style="font-size:15px;margin:16px 0 6px">3. Phiếu kho trong ngày (${phieu.length})</h3>${phieu.length ? phHtml : `<p style="color:#5f6b7a">Không có phiếu nào.</p>`}
+<p style="color:#5f6b7a;font-size:13px;margin-top:14px">File Excel đính kèm có 3 sheet: Doanh thu tháng (có công thức), Tồn kho toàn bộ, Phiếu trong ngày.</p>`, "#doanh-thu");
   const ql = quanLy(nd);
-  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng`, html);
+  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng`, html,
+    [{ filename: `TucTacTea_BaoCao_${ngay}.xlsx`, content: file }]);
   const push = await guiPush(ql.map((u) => u.id), {
     title: `Báo cáo ${vnNgay(ngay)}`,
     body: `${ca ? "Doanh thu " + tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "Chưa chốt ca"} · ${het.length} hết, ${sap.length} sắp hết`,
     url: APP + "#doanh-thu", tag: "bao-cao-" + ngay,
   });
   return json({ ngay, mail: sent, push });
+}
+
+/* File Excel đính kèm báo cáo: công thức để kế toán đối chiếu, sửa số là tự tính lại. */
+const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const STP: Record<string, string> = { cho: "Chờ duyệt", ok: "Đã duyệt", tuchoi: "Từ chối" };
+const ngayX = (s: string) => new Date(s + "T00:00:00Z");
+const f = (x: string, t: "n" | "s" = "n") => ({ t, f: x });
+function dinhDang(ws: XLSX.WorkSheet, cot: string, tu: number, den: number, z: string) {
+  for (let n = tu; n <= den; n++) for (const c of cot) { const x = ws[c + n]; if (x && (x.t === "n" || x.f)) x.z = z; }
+}
+function fileExcel(ngay: string, ca: any[], ton: any[], phieu: any[], ten: (id: string) => string): Uint8Array {
+  const wb = XLSX.utils.book_new();
+  // 1. Doanh thu tháng
+  const R0 = 3, a = R0 + 1, b = R0 + Math.max(ca.length, 1), T = b + 1;
+  const dt: any[][] = [[`Doanh thu Túc Tắc Tea – tháng ${ngay.slice(5, 7)}/${ngay.slice(0, 4)} (tới ${vnNgay(ngay)})`], [],
+    ["Ngày", "Thứ", "Tiền mặt", "Chuyển khoản / QR", "Khác", "Tổng doanh thu", "Số đơn", "TB / đơn", "Số đơn hủy", "Giá trị hủy", "Tỷ lệ hủy", "Người chốt", "Ghi chú"]];
+  if (!ca.length) dt.push(["Chưa có ngày nào chốt ca"]);
+  ca.forEach((r, i) => { const n = a + i; dt.push([ngayX(r.ngay), THU[ngayX(r.ngay).getUTCDay()], Number(r.tien_mat), Number(r.chuyen_khoan), Number(r.khac), f(`SUM(C${n}:E${n})`), Number(r.so_don), f(`IF(G${n}>0,F${n}/G${n},0)`), Number(r.so_don_huy), Number(r.tien_huy), f(`IF(G${n}+I${n}>0,I${n}/(G${n}+I${n}),0)`), ten(r.nguoi_tao), r.ghi_chu ?? ""]); });
+  dt.push(["TỔNG THÁNG", "", ...["C", "D", "E", "F", "G"].map((c) => f(`SUM(${c}${a}:${c}${b})`)), f(`IF(G${T}>0,F${T}/G${T},0)`), f(`SUM(I${a}:I${b})`), f(`SUM(J${a}:J${b})`), f(`IF(G${T}+I${T}>0,I${T}/(G${T}+I${T}),0)`)]);
+  dt.push(["TB / NGÀY", "", ...["C", "D", "E", "F", "G"].map((c) => f(`IFERROR(AVERAGE(${c}${a}:${c}${b}),0)`))]);
+  dt.push(["CAO NHẤT", "", ...["C", "D", "E", "F", "G"].map((c) => f(`MAX(${c}${a}:${c}${b})`))]);
+  const w1 = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(w1, "CDEFHJ", a, T + 2, "#,##0"); dinhDang(w1, "K", a, T, "0.0%");
+  w1["!cols"] = [12, 5, 14, 16, 12, 16, 9, 12, 10, 12, 9, 16, 36].map((w) => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, w1, "Doanh thu thang");
+  // 2. Tồn kho
+  const K0 = 3, tk: any[][] = [[`Tồn kho lúc ${vnNgay(ngay)} 22:00 – chỉ tính phiếu đã duyệt`], [],
+    ["Nhóm", "Mã", "Tên hàng", "ĐVT", "SL kiểm kê gần nhất", "Ngày kiểm kê", "Nhập sau kiểm kê", "Xuất + hư hỏng sau kiểm kê", "Tồn", "Mức tối thiểu", "Trạng thái", "Cần nhập thêm"]];
+  ton.forEach((r, i) => { const n = K0 + 1 + i;
+    tk.push([r.nhom, r.ma, r.ten, r.dvt ?? "", Number(r.sl_kiem_ke ?? 0), r.ngay_kiem_ke ? ngayX(r.ngay_kiem_ke) : "", Number(r.nhap_sau_kk), Number(r.xuat_sau_kk), f(`E${n}+G${n}-H${n}`),
+      r.muc_toi_thieu == null ? "" : Number(r.muc_toi_thieu),
+      r.trang_thai === "chua" ? "Chưa nhập" : f(`IF(I${n}<=0,"Hết hàng",IF(AND(J${n}<>"",I${n}<=J${n}),"Sắp hết","Còn hàng"))`, "s"),
+      f(`IF(J${n}="",0,MAX(0,J${n}-I${n}))`)]); });
+  const w2 = XLSX.utils.aoa_to_sheet(tk, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(w2, "EGHIJL", K0 + 1, K0 + ton.length, "#,##0.###");
+  w2["!cols"] = [6, 9, 32, 7, 12, 12, 12, 16, 10, 12, 11, 12].map((w) => ({ wch: w }));
+  w2["!autofilter"] = { ref: `A${K0}:L${K0 + ton.length}` };
+  XLSX.utils.book_append_sheet(wb, w2, "Ton kho");
+  // 3. Phiếu trong ngày (một dòng cho mỗi mặt hàng)
+  const pk: any[][] = [["Số phiếu", "Loại", "Trạng thái", "Người gửi", "Gửi lúc", "Mã", "Tên hàng / Đơn", "SL", "ĐVT", "NCC", "Tiền", "Người duyệt", "Ghi chú"]];
+  for (const p of phieu) {
+    const ds = p.loai === "HD" ? [{ ma: "", ten: "Đơn " + (p.ma_don ?? ""), sl: "", dvt: "" }] : (p.dong ?? []);
+    for (const d of ds) pk.push([p.so, LOAI[p.loai] ?? p.loai, STP[p.trang_thai] ?? p.trang_thai, ten(p.nguoi_gui), new Date(p.gui_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+      d.ma ?? "", d.ten ?? "", d.sl === "" || d.sl == null ? "" : Number(d.sl), d.dvt ?? "", p.ncc ?? "", Number(p.tien) || "", p.nguoi_duyet ? ten(p.nguoi_duyet) : "",
+      [d.ghi_chu, p.ghi_chu, p.ghi_chu_duyet && "Duyệt: " + p.ghi_chu_duyet].filter(Boolean).join(" | ")]);
+  }
+  if (pk.length === 1) pk.push(["Không có phiếu nào trong ngày"]);
+  const w3 = XLSX.utils.aoa_to_sheet(pk);
+  w3["!cols"] = [16, 16, 11, 16, 18, 9, 30, 8, 7, 14, 12, 16, 40].map((w) => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, w3, "Phieu trong ngay");
+  return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
 }
 
 Deno.serve(async (req) => {

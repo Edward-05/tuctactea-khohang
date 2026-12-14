@@ -73,7 +73,7 @@ Khi Sapo cấp API key cho cửa hàng FnB, có thể thêm một Supabase Edge 
 ### Doanh thu, báo cáo cuối ngày, thông báo đẩy (`supabase/006_bao_cao.sql`)
 - Tab **Doanh thu**: số liệu hôm nay, form **Chốt ca** (tiền mặt, chuyển khoản, khác, số đơn, đơn hủy), bảng theo dõi theo ngày, xuất Excel có công thức (Tổng, TB/đơn, tỷ lệ hủy, dòng cộng tháng).
   Nhân viên chốt và sửa ca mình trong ngày; chủ, quản lý xem và sửa mọi ngày; chỉ chủ xóa. Mọi lần sửa vào nhật ký.
-- **Báo cáo cuối ngày 22:00** (pg_cron `bao-cao-cuoi-ngay`, 15:00 UTC): email + thông báo đẩy tới chủ và quản lý: doanh thu, lũy kế tháng, hàng hết / sắp hết, phiếu trong ngày. Mỗi ngày tối đa 1 lần (`bao_cao_da_gui`).
+- **Báo cáo cuối ngày 22:00** (kèm file Excel 3 sheet: doanh thu tháng có công thức, tồn kho, phiếu trong ngày; pg_cron `bao-cao-cuoi-ngay`, 15:00 UTC): email + thông báo đẩy tới chủ và quản lý: doanh thu, lũy kế tháng, hàng hết / sắp hết, phiếu trong ngày. Mỗi ngày tối đa 1 lần (`bao_cao_da_gui`).
 - **Cảnh báo tồn kho**: duyệt phiếu Xuất dùng / Hư hỏng / Kiểm kê làm hàng hết hoặc sắp hết → email + thông báo đẩy ngay.
 - **Thông báo đẩy**: app là PWA (`manifest.webmanifest`, `sw.js`). Mỗi máy bật một lần ở tab Tài khoản. iPhone/iPad: Safari → Chia sẻ → Thêm vào MH chính, mở từ biểu tượng rồi bật (iOS 16.4+).
   Khóa VAPID do Edge Function tự tạo lần đầu và giữ trong bảng `push_khoa` (chỉ service role đọc), không cần dán khóa nào.
