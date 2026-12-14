@@ -78,3 +78,9 @@ Khi Sapo cấp API key cho cửa hàng FnB, có thể thêm một Supabase Edge 
 - **Thông báo đẩy**: app là PWA (`manifest.webmanifest`, `sw.js`). Mỗi máy bật một lần ở tab Tài khoản. iPhone/iPad: Safari → Chia sẻ → Thêm vào MH chính, mở từ biểu tượng rồi bật (iOS 16.4+).
   Khóa VAPID do Edge Function tự tạo lần đầu và giữ trong bảng `push_khoa` (chỉ service role đọc), không cần dán khóa nào.
 - Tồn kho xuất Excel: cột Tồn = Kiểm kê + Nhập − Xuất và cột Trạng thái là công thức.
+
+### 007 – Tách doanh thu theo kênh
+Chạy `supabase/007_doanh_thu_kenh.sql` (chạy lại nhiều lần vẫn an toàn). Bảng `chot_ca` có 2 nhóm:
+- **Bán tại quán**: `tien_mat`, `chuyen_khoan`, `tien_the`, `so_don_quan` → cột tự tính `tai_quan`.
+- **App giao đồ ăn**: `grab`, `shopee`, `app_khac`, `so_don_app` → cột tự tính `app`.
+- `tong = tai_quan + app`, `so_don = so_don_quan + so_don_app` (tự tính). Cột `khac` cũ được dồn vào `app_khac`.

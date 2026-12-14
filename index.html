@@ -119,6 +119,12 @@ details[open] summary{border-bottom:1px solid var(--line);background:var(--soft)
 .kpi b{display:block;font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--mut)}
 .kpi .money b{color:var(--brand)}.kpi .bad b{color:var(--no)}.kpi .warn b{color:var(--wait)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+fieldset.kenh{border:1px solid var(--line);border-left:4px solid var(--k);padding:2px 14px 10px;margin:14px 0 0}
+fieldset.kenh legend{font-weight:700;color:var(--k);padding:0 6px}
+.kenh.q,.q{--k:#1e7a46}.kenh.a,.a{--k:#c2410c}
+.sub{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-weight:600;color:var(--k)}.sub b{font-size:17px;font-variant-numeric:tabular-nums}
+th.q{background:#e8f4ec;color:#1e7a46}th.a{background:#fdeee6;color:#c2410c}td.tq,td.ta{font-weight:700}td.tq{color:#1e7a46}td.ta{color:#c2410c}
+.kpi .q b{color:#1e7a46}.kpi .a b{color:#c2410c}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:14px;padding-top:8px;font-weight:700}
 .total b{font-size:22px;color:var(--brand);font-variant-numeric:tabular-nums}
 tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{font-weight:700;background:var(--head);border-top:2px solid #c9d0d7}
@@ -217,19 +223,31 @@ tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{fo
         <p class="meta" id="ccNote" style="margin:0">Nhập số tiền thu được khi đóng cửa. Báo cáo cuối ngày gửi lúc 22:00 sẽ lấy số này.</p>
         <div class="grid">
           <div><label for="ccNgay">Ngày</label><input type="date" id="ccNgay"></div>
-          <div><label for="ccDon">Số đơn bán</label><input id="ccDon" inputmode="numeric" placeholder="0"></div>
         </div>
-        <div class="grid">
-          <div><label for="ccTm">Tiền mặt (₫)</label><input id="ccTm" inputmode="numeric" placeholder="0" class="m"></div>
-          <div><label for="ccCk">Chuyển khoản / QR (₫)</label><input id="ccCk" inputmode="numeric" placeholder="0" class="m"></div>
-          <div><label for="ccKh">Khác: thẻ, app giao hàng (₫)</label><input id="ccKh" inputmode="numeric" placeholder="0" class="m"></div>
-        </div>
+        <fieldset class="kenh q"><legend>Bán tại quán</legend>
+          <div class="grid">
+            <div><label for="ccTm">Tiền mặt (₫)</label><input id="ccTm" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccCk">Chuyển khoản / QR (₫)</label><input id="ccCk" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccThe">Quẹt thẻ (₫)</label><input id="ccThe" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccDonQ">Số đơn tại quán</label><input id="ccDonQ" inputmode="numeric" placeholder="0"></div>
+          </div>
+          <div class="sub"><span>Tổng tại quán</span><b id="ccTQ">0 ₫</b></div>
+        </fieldset>
+        <fieldset class="kenh a"><legend>App giao đồ ăn</legend>
+          <div class="grid">
+            <div><label for="ccGrab">GrabFood (₫)</label><input id="ccGrab" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccShopee">ShopeeFood (₫)</label><input id="ccShopee" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccAppK">App khác: Be, Xanh SM… (₫)</label><input id="ccAppK" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccDonA">Số đơn qua app</label><input id="ccDonA" inputmode="numeric" placeholder="0"></div>
+          </div>
+          <div class="sub"><span>Tổng app</span><b id="ccAP">0 ₫</b></div>
+        </fieldset>
         <div class="grid">
           <div><label for="ccHuy">Số đơn hủy</label><input id="ccHuy" inputmode="numeric" placeholder="0"></div>
           <div><label for="ccTienHuy">Giá trị đơn hủy (₫)</label><input id="ccTienHuy" inputmode="numeric" placeholder="0" class="m"></div>
         </div>
         <label for="ccGhi">Ghi chú ca</label><input id="ccGhi" placeholder="vd: thiếu 20.000 tiền lẻ, mưa vắng khách…">
-        <div class="total"><span>Tổng doanh thu</span><b id="ccTong">0 ₫</b></div>
+        <div class="total"><span>Tổng doanh thu trong ngày</span><b id="ccTong">0 ₫</b></div>
         <div class="row"><button class="pri" id="ccSave">Lưu chốt ca</button><span class="meta" id="ccMsg"></span></div>
       </div>
       <div>
@@ -244,7 +262,7 @@ tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{fo
       <div><button id="dtXls" class="pri" style="width:100%">Xuất Excel doanh thu</button></div>
     </div>
     <div class="kpi" id="dtKpi"></div>
-    <div class="scroll tbl"><table class="stack" id="dt"><thead><tr><th>Ngày</th><th class="n">Tiền mặt</th><th class="n">Chuyển khoản</th><th class="n">Khác</th><th class="n">Tổng</th><th class="n">Số đơn</th><th class="n">TB / đơn</th><th class="n">Đơn hủy</th><th>Người chốt</th><th>Ghi chú</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="scroll tbl"><table class="stack" id="dt"><thead><tr><th>Ngày</th><th class="n q">Tiền mặt</th><th class="n q">Chuyển khoản</th><th class="n q">Thẻ</th><th class="n q">Tổng tại quán</th><th class="n a">GrabFood</th><th class="n a">ShopeeFood</th><th class="n a">App khác</th><th class="n a">Tổng app</th><th class="n">Tổng ngày</th><th class="n q">Đơn quán</th><th class="n a">Đơn app</th><th class="n">TB / đơn</th><th class="n">Đơn hủy</th><th>Người chốt</th><th>Ghi chú</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
 
   <section id="duyet">
@@ -608,59 +626,67 @@ let ca=[];
 const THU=["CN","T2","T3","T4","T5","T6","T7"];
 const thu=d=>THU[new Date(d+"T00:00:00").getDay()];
 const fmtM=n=>Number(n||0).toLocaleString("vi-VN")+" ₫";
+const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
+/* cột tiền trong form: [id ô, cột CSDL] */
+const CC_Q=[["ccTm","tien_mat"],["ccCk","chuyen_khoan"],["ccThe","tien_the"]],CC_A=[["ccGrab","grab"],["ccShopee","shopee"],["ccAppK","app_khac"]];
 $("ccNgay").value=today();$("dtM").value=today().slice(0,7);
 for(const i of document.querySelectorAll("#ccWrap input.m"))i.addEventListener("blur",()=>{if(i.value.trim())i.value=num(i.value).toLocaleString("vi-VN")});
-const ccTong=()=>num($("ccTm").value)+num($("ccCk").value)+num($("ccKh").value);
-for(const id of["ccTm","ccCk","ccKh"])$(id).addEventListener("input",()=>$("ccTong").textContent=fmtM(ccTong()));
+const sumF=L=>L.reduce((s,[id])=>s+num($(id).value),0);
+function ccTotals(){const q=sumF(CC_Q),a=sumF(CC_A);$("ccTQ").textContent=fmtM(q);$("ccAP").textContent=fmtM(a);$("ccTong").textContent=fmtM(q+a)}
+for(const [id] of [...CC_Q,...CC_A])$(id).addEventListener("input",ccTotals);
 async function loadCa(){const {data,error}=await sb.from("chot_ca").select("*").order("ngay",{ascending:false}).limit(800);if(error)return connErr(error);ca=data;renderCa();renderHomNay();fillCa()}
 function fillCa(){const r=ca.find(x=>x.ngay===$("ccNgay").value);const f=(id,v)=>$(id).value=v?Number(v).toLocaleString("vi-VN"):"";
   if(document.activeElement&&document.activeElement.closest("#ccWrap")&&document.activeElement.id!=="ccNgay")return;
-  f("ccTm",r?.tien_mat);f("ccCk",r?.chuyen_khoan);f("ccKh",r?.khac);f("ccDon",r?.so_don);f("ccHuy",r?.so_don_huy);f("ccTienHuy",r?.tien_huy);$("ccGhi").value=r?.ghi_chu||"";
-  $("ccTong").textContent=fmtM(ccTong());
+  for(const [id,k] of [...CC_Q,...CC_A,["ccDonQ","so_don_quan"],["ccDonA","so_don_app"],["ccHuy","so_don_huy"],["ccTienHuy","tien_huy"]])f(id,r?.[k]);
+  $("ccGhi").value=r?.ghi_chu||"";ccTotals();
   $("ccMsg").textContent=r?`Đã chốt bởi ${nm(r.nguoi_tao)} lúc ${vnTime(r.tao_luc)}${r.sua_luc?` · sửa bởi ${nm(r.nguoi_sua)} lúc ${vnTime(r.sua_luc)}`:""}`:"Ngày này chưa chốt ca.";
   $("ccSave").textContent=r?"Cập nhật chốt ca":"Lưu chốt ca"}
 $("ccNgay").addEventListener("change",fillCa);
 $("ccSave").onclick=async()=>{const ngay=$("ccNgay").value;if(!ngay)return toast("Chọn ngày");
-  const v={ngay,tien_mat:num($("ccTm").value),chuyen_khoan:num($("ccCk").value),khac:num($("ccKh").value),so_don:Math.round(num($("ccDon").value)),so_don_huy:Math.round(num($("ccHuy").value)),tien_huy:num($("ccTienHuy").value),ghi_chu:$("ccGhi").value.trim()||null};
-  if([v.tien_mat,v.chuyen_khoan,v.khac,v.so_don,v.so_don_huy,v.tien_huy].some(x=>x<0))return toast("Số tiền, số đơn không được âm");
-  if(!v.tien_mat&&!v.chuyen_khoan&&!v.khac&&!v.so_don)return toast("Nhập ít nhất doanh thu hoặc số đơn");
+  const v={ngay,so_don_quan:Math.round(num($("ccDonQ").value)),so_don_app:Math.round(num($("ccDonA").value)),so_don_huy:Math.round(num($("ccHuy").value)),tien_huy:num($("ccTienHuy").value),ghi_chu:$("ccGhi").value.trim()||null};
+  for(const [id,k] of [...CC_Q,...CC_A])v[k]=num($(id).value);
+  if(Object.values(v).some(x=>typeof x==="number"&&x<0))return toast("Số tiền, số đơn không được âm");
+  const tong=sumF(CC_Q)+sumF(CC_A);if(!tong&&!v.so_don_quan&&!v.so_don_app)return toast("Nhập ít nhất doanh thu hoặc số đơn");
   $("ccSave").disabled=true;const cu=ca.find(x=>x.ngay===ngay);
   const {data,error}=cu?await sb.from("chot_ca").update(v).eq("ngay",ngay).select("ngay"):await sb.from("chot_ca").insert(v).select("ngay");
   $("ccSave").disabled=false;
   if(error)return toast(/duplicate|unique/i.test(error.message)?"Ngày này đã có người chốt ca. Nhờ quản lý sửa.":"Chưa lưu được: "+errMsg(error));
   if(!data?.length)return toast("Bạn không có quyền sửa chốt ca này. Nhờ quản lý sửa.");
-  toast("Đã lưu chốt ca "+vnDate(ngay)+": "+fmtM(v.tien_mat+v.chuyen_khoan+v.khac));document.activeElement?.blur();loadCa()};
+  toast("Đã lưu chốt ca "+vnDate(ngay)+": "+fmtM(tong));document.activeElement?.blur();loadCa()};
 function caThang(){const m=$("dtM").value;return ca.filter(r=>!m||r.ngay.startsWith(m)).sort((a,b)=>a.ngay.localeCompare(b.ngay))}
 function kpi(el,arr){$(el).innerHTML=arr.map(([v,t,c])=>`<div class="${c||""}"><b>${v}</b><span>${t}</span></div>`).join("")}
+const tbDon=(t,d)=>d?fmtM(Math.round(t/d)):"–";
 function renderCa(){if(!role||role==="moi")return;const rows=caThang(),S=k=>rows.reduce((s,r)=>s+Number(r[k]||0),0);
-  const tong=S("tong"),don=S("so_don"),max=Math.max(1,...rows.map(r=>Number(r.tong)));
-  kpi("dtKpi",[[fmtM(tong),"Doanh thu tháng","money"],[don.toLocaleString("vi-VN"),"Số đơn"],[don?fmtM(Math.round(tong/don)):"–","Trung bình / đơn"],[rows.length?fmtM(Math.round(tong/rows.length)):"–","Trung bình / ngày ("+rows.length+" ngày)"],[S("so_don_huy")+" · "+fmtM(S("tien_huy")),"Đơn hủy",S("so_don_huy")?"bad":""]]);
-  const t=$("dt");t.tBodies[0].innerHTML=rows.length?[...rows].reverse().map(r=>`<tr class="click${r.ngay===$("ccNgay").value?" sel":""}" data-ngay="${r.ngay}"><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td><td class="n">${fmtM(r.tien_mat)}</td><td class="n">${fmtM(r.chuyen_khoan)}</td><td class="n">${fmtM(r.khac)}</td>
-    <td class="n"><b>${fmtM(r.tong)}</b><div class="bar2"><i style="width:${Math.round(100*r.tong/max)}%"></i></div></td><td class="n">${r.so_don}</td><td class="n">${r.so_don?fmtM(Math.round(r.tong/r.so_don)):"–"}</td>
-    <td class="n">${r.so_don_huy?`<span style="color:var(--no)">${r.so_don_huy} · ${fmtM(r.tien_huy)}</span>`:"0"}</td><td>${esc(nm(r.nguoi_tao))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join(""):`<tr><td colspan="10" class="empty">Tháng này chưa có ngày nào chốt ca.</td></tr>`;
-  t.tFoot.innerHTML=rows.length?`<tr><td>Cộng ${rows.length} ngày</td><td class="n">${fmtM(S("tien_mat"))}</td><td class="n">${fmtM(S("chuyen_khoan"))}</td><td class="n">${fmtM(S("khac"))}</td><td class="n">${fmtM(tong)}</td><td class="n">${don}</td><td class="n">${don?fmtM(Math.round(tong/don)):"–"}</td><td class="n">${S("so_don_huy")} · ${fmtM(S("tien_huy"))}</td><td></td><td></td></tr>`:""}
+  const tong=S("tong"),tq=S("tai_quan"),ap=S("app"),don=S("so_don"),max=Math.max(1,...rows.map(r=>Number(r.tong)));
+  kpi("dtKpi",[[fmtM(tong),"Tổng doanh thu tháng","money"],[fmtM(tq),"Tại quán · "+pct(tq,tong),"q"],[fmtM(ap),"App giao đồ ăn · "+pct(ap,tong),"a"],
+    [don.toLocaleString("vi-VN"),`Số đơn (quán ${S("so_don_quan")} · app ${S("so_don_app")})`],[tbDon(tong,don),"Trung bình / đơn"],[rows.length?fmtM(Math.round(tong/rows.length)):"–","TB / ngày ("+rows.length+" ngày)"],[S("so_don_huy")+" · "+fmtM(S("tien_huy")),"Đơn hủy",S("so_don_huy")?"bad":""]]);
+  const M=v=>`<td class="n">${fmtM(v)}</td>`,t=$("dt");
+  t.tBodies[0].innerHTML=rows.length?[...rows].reverse().map(r=>`<tr class="click${r.ngay===$("ccNgay").value?" sel":""}" data-ngay="${r.ngay}"><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td>${M(r.tien_mat)}${M(r.chuyen_khoan)}${M(r.tien_the)}<td class="n tq">${fmtM(r.tai_quan)}</td>${M(r.grab)}${M(r.shopee)}${M(r.app_khac)}<td class="n ta">${fmtM(r.app)}</td>
+    <td class="n"><b>${fmtM(r.tong)}</b><div class="bar2"><i style="width:${Math.round(100*r.tong/max)}%"></i></div></td><td class="n">${r.so_don_quan}</td><td class="n">${r.so_don_app}</td><td class="n">${tbDon(r.tong,r.so_don)}</td>
+    <td class="n">${r.so_don_huy?`<span style="color:var(--no)">${r.so_don_huy} · ${fmtM(r.tien_huy)}</span>`:"0"}</td><td>${esc(nm(r.nguoi_tao))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join(""):`<tr><td colspan="16" class="empty">Tháng này chưa có ngày nào chốt ca.</td></tr>`;
+  t.tFoot.innerHTML=rows.length?`<tr><td>Cộng ${rows.length} ngày</td>${M(S("tien_mat"))}${M(S("chuyen_khoan"))}${M(S("tien_the"))}<td class="n tq">${fmtM(tq)}</td>${M(S("grab"))}${M(S("shopee"))}${M(S("app_khac"))}<td class="n ta">${fmtM(ap)}</td><td class="n">${fmtM(tong)}</td><td class="n">${S("so_don_quan")}</td><td class="n">${S("so_don_app")}</td><td class="n">${tbDon(tong,don)}</td><td class="n">${S("so_don_huy")} · ${fmtM(S("tien_huy"))}</td><td></td><td></td></tr>`:""}
 $("dtM").addEventListener("input",renderCa);
 $("dt").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ngay]");if(!tr)return;$("ccNgay").value=tr.dataset.ngay;fillCa();renderCa();$("ccWrap").scrollIntoView({behavior:"smooth",block:"start"})});
-function renderHomNay(){if(!role||role==="moi")return;const d=today(),r=ca.find(x=>x.ngay===d),ph=phieu.filter(p=>p.ngay===d);
+function renderHomNay(){if(!role||role==="moi")return;const d=today(),r=ca.find(x=>x.ngay===d);
   const het=ton.filter(x=>x.trang_thai==="het"),sap=ton.filter(x=>x.trang_thai==="sap_het");
   $("hnNgay").textContent=thu(d)+", "+vnDate(d);
-  kpi("hnKpi",[[r?fmtM(r.tong):"Chưa chốt ca","Doanh thu hôm nay",r?"money":"warn"],[r?r.so_don:"–","Số đơn"],[het.length,"Hết hàng",het.length?"bad":""],[sap.length,"Sắp hết",sap.length?"warn":""],
-    [ph.length,"Phiếu hôm nay"],[phieu.filter(p=>p.trang_thai==="cho").length,"Đang chờ duyệt",phieu.some(p=>p.trang_thai==="cho")?"warn":""]]);
+  kpi("hnKpi",[[r?fmtM(r.tong):"Chưa chốt ca","Doanh thu hôm nay",r?"money":"warn"],[r?fmtM(r.tai_quan):"–","Tại quán"+(r?" · "+r.so_don_quan+" đơn":""),"q"],[r?fmtM(r.app):"–","App giao đồ ăn"+(r?" · "+r.so_don_app+" đơn":""),"a"],
+    [het.length,"Hết hàng",het.length?"bad":""],[sap.length,"Sắp hết",sap.length?"warn":""],[phieu.filter(p=>p.trang_thai==="cho").length,"Phiếu chờ duyệt",phieu.some(p=>p.trang_thai==="cho")?"warn":""]]);
   const list=[...het,...sap];
   $("hnTon").tBodies[0].innerHTML=list.length?list.slice(0,30).map(x=>`<tr class="r-${x.trang_thai}"><td>${tag(x.nhom)} ${esc(x.ten)}</td><td class="n"><b>${fmtN(x.ton)}</b> ${esc(x.dvt||"")}</td><td><span class="st st-${x.trang_thai}">${TK[x.trang_thai]}</span></td></tr>`).join(""):`<tr><td colspan="3" class="empty">Không có hàng hết hoặc sắp hết.</td></tr>`}
-/* Excel doanh thu: cột Tổng, TB/đơn, dòng cộng đều là công thức Excel. */
+/* Excel doanh thu: Tổng tại quán, Tổng app, Tổng ngày, TB/đơn, tỷ lệ, dòng cộng tháng đều là công thức Excel. */
 $("dtXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const rows=caThang();if(!rows.length)return toast("Tháng này chưa có dữ liệu");
-  const m=$("dtM").value,head=["Ngày","Thứ","Tiền mặt","Chuyển khoản / QR","Khác","Tổng doanh thu","Số đơn","TB / đơn","Số đơn hủy","Giá trị hủy","Tỷ lệ hủy","Người chốt","Ghi chú"];
+  const m=$("dtM").value,head=["Ngày","Thứ","Tiền mặt","Chuyển khoản / QR","Thẻ","TỔNG TẠI QUÁN","GrabFood","ShopeeFood","App khác","TỔNG APP","TỔNG NGÀY","Đơn tại quán","Đơn app","Tổng đơn","TB / đơn","% App","Số đơn hủy","Giá trị hủy","Người chốt","Ghi chú"];
   const R0=3,aoa=[["Doanh thu Túc Tắc Tea – tháng "+m.slice(5)+"/"+m.slice(0,4)],[],head];
-  rows.forEach((r,i)=>{const n=R0+1+i;aoa.push([new Date(r.ngay+"T00:00:00"),thu(r.ngay),Number(r.tien_mat),Number(r.chuyen_khoan),Number(r.khac),{t:"n",f:`SUM(C${n}:E${n})`},Number(r.so_don),{t:"n",f:`IF(G${n}>0,F${n}/G${n},0)`},Number(r.so_don_huy),Number(r.tien_huy),{t:"n",f:`IF(G${n}+I${n}>0,I${n}/(G${n}+I${n}),0)`},nm(r.nguoi_tao),r.ghi_chu||""])});
-  const a=R0+1,b=R0+rows.length,T=b+1;
-  aoa.push(["TỔNG THÁNG","",...["C","D","E","F","G"].map(c=>({t:"n",f:`SUM(${c}${a}:${c}${b})`})),{t:"n",f:`IF(G${T}>0,F${T}/G${T},0)`},{t:"n",f:`SUM(I${a}:I${b})`},{t:"n",f:`SUM(J${a}:J${b})`},{t:"n",f:`IF(G${T}+I${T}>0,I${T}/(G${T}+I${T}),0)`}]);
-  aoa.push(["TB / NGÀY","",...["C","D","E","F","G"].map(c=>({t:"n",f:`AVERAGE(${c}${a}:${c}${b})`}))]);
-  aoa.push(["CAO NHẤT","",...["C","D","E","F","G"].map(c=>({t:"n",f:`MAX(${c}${a}:${c}${b})`}))]);
-  aoa.push(["Số ngày đã chốt","",{t:"n",f:`COUNT(A${a}:A${b})`}]);
+  rows.forEach((r,i)=>{const n=R0+1+i;aoa.push([new Date(r.ngay+"T00:00:00"),thu(r.ngay),+r.tien_mat,+r.chuyen_khoan,+r.tien_the,{t:"n",f:`SUM(C${n}:E${n})`},+r.grab,+r.shopee,+r.app_khac,{t:"n",f:`SUM(G${n}:I${n})`},{t:"n",f:`F${n}+J${n}`},
+    +r.so_don_quan,+r.so_don_app,{t:"n",f:`L${n}+M${n}`},{t:"n",f:`IF(N${n}>0,K${n}/N${n},0)`},{t:"n",f:`IF(K${n}>0,J${n}/K${n},0)`},+r.so_don_huy,+r.tien_huy,nm(r.nguoi_tao),r.ghi_chu||""])});
+  const a=R0+1,b=R0+rows.length,T=b+1,C="CDEFGHIJKLMN".split("");
+  aoa.push(["TỔNG THÁNG","",...C.map(c=>({t:"n",f:`SUM(${c}${a}:${c}${b})`})),{t:"n",f:`IF(N${T}>0,K${T}/N${T},0)`},{t:"n",f:`IF(K${T}>0,J${T}/K${T},0)`},{t:"n",f:`SUM(Q${a}:Q${b})`},{t:"n",f:`SUM(R${a}:R${b})`}]);
+  aoa.push(["TB / NGÀY","",...C.map(c=>({t:"n",f:`AVERAGE(${c}${a}:${c}${b})`}))]);
+  aoa.push(["CAO NHẤT","",...C.map(c=>({t:"n",f:`MAX(${c}${a}:${c}${b})`}))]);
   const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});
-  for(let n=a;n<=T+2;n++){for(const c of"CDEFHJ"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0"}const k=ws["K"+n];if(k)k.z="0.0%";const g=ws["G"+n];if(g&&n>T)g.z="#,##0.0"}
-  ws["!cols"]=[12,5,14,16,12,16,9,12,10,12,9,16,36].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:M${b}`};
+  for(let n=a;n<=T+2;n++){for(const c of"CDEFGHIJKOR"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0"}const k=ws["P"+n];if(k)k.z="0%";if(n>T)for(const c of"LMN"){const x=ws[c+n];if(x)x.z="#,##0.0"}}
+  ws["!cols"]=[12,5,13,15,11,15,12,12,11,13,15,10,9,9,11,7,9,11,16,36].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:T${b}`};
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Doanh thu "+m);XLSX.writeFile(wb,"TucTacTea_DoanhThu_"+m+".xlsx")};
 
 /* ---------- thông báo đẩy ---------- */
