@@ -1,7 +1,7 @@
-// Điền 2 giá trị lấy từ Supabase > Project Settings > API (hoặc Connect).
-// "anon public" key được phép để công khai: dữ liệu vẫn được khóa bằng phân quyền trong cơ sở dữ liệu.
-// TUYỆT ĐỐI không dán "service_role" / "secret" key vào đây.
+// Cấu hình Supabase cho app phiếu kho.
+// Khóa "publishable" được phép để công khai: dữ liệu vẫn được khóa bằng phân quyền (RLS) trong cơ sở dữ liệu.
+// TUYỆT ĐỐI không dán khóa "secret" / "service_role" vào đây.
 window.CAU_HINH = {
-  url: "",      // vd: https://abcdxyz.supabase.co
-  anonKey: ""   // chuỗi dài bắt đầu bằng eyJ... hoặc sb_publishable_...
+  url: "https://lxdppumfdryaotdzvzhs.supabase.co",
+  anonKey: "sb_publishable_3XxNWCY0WCgqN4COBR_p7g_YxzHv0mt"
 };

@@ -32,7 +32,7 @@ Các quy tắc được khóa ngay trong cơ sở dữ liệu, không chỉ trê
 5. Vào **Project Settings → API** (hoặc nút **Connect**) và chép **Project URL** cùng khóa **anon / publishable**.
 
 ### 2. Điền cấu hình
-Mở file `config.js`, điền `url` và `anonKey`, rồi lưu (commit).
+Mở file `config.js`, điền `url` và `anonKey` (đã điền sẵn cho project tuctactea-kho), rồi lưu (commit).
 Khóa anon được phép để công khai. **Không bao giờ** dán khóa `service_role` / `secret` vào đây.
 
 ### 3. Bật GitHub Pages
