@@ -6,8 +6,8 @@
 import nodemailer from "npm:nodemailer@6.9.16";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const LOAI: Record<string, string> = { NH: "Nhập hàng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", KH: "Khác" };
-const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480" };
+const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", KH: "Khác" };
+const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86" };
 const NOI_BO = "@tuctactea.app";
 const APP = Deno.env.get("APP_URL") ?? "https://edward-05.github.io/tuctactea-khohang/";
 
