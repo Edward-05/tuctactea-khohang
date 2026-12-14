@@ -44,7 +44,13 @@ Link app: https://edward-05.github.io/tuctactea-khohang/
 2. Gửi link cho quản lý và nhân viên để họ tự đăng ký. Họ sẽ ở trạng thái *Chờ cấp quyền* và chưa thấy gì.
 3. Chủ quán vào tab **Nhân sự** và chọn vai trò cho từng người.
 
-App đăng nhập bằng **tên đăng nhập** (vd `lan.thungan`); bên dưới app tự đổi thành email nội bộ `lan.thungan@tuctactea.app`. Vì vậy phải tắt **Authentication → Sign In / Providers → Email → Confirm email** (đã tắt). Tài khoản tên đăng nhập không lấy lại mật khẩu qua email được. Ai muốn tự lấy lại thì đăng ký bằng email thật (gõ có @).
+App đăng nhập bằng **tên đăng nhập** (vd `lan.thungan`); bên dưới app tự đổi thành email nội bộ `lan.thungan@tuctactea.app`, nên **Confirm email** phải tắt (đã tắt).
+
+### Email thật + mã OTP
+- Mỗi người vào tab **Tài khoản**, nhập email, nhận mã 6 số để xác nhận. Tên đăng nhập vẫn giữ nguyên và vẫn đăng nhập bằng mật khẩu được.
+- Quên mật khẩu: bấm **Đăng nhập bằng mã email**, nhập tên đăng nhập hoặc email, nhận mã, vào rồi đổi mật khẩu ở tab Tài khoản.
+- Cài đặt Supabase cần có: SMTP riêng (Brevo, miễn phí 300 email/ngày) ở **Authentication → Emails → SMTP Settings**; tắt **Secure email change**; mẫu email *Magic Link* và *Change Email Address* có `{{ .Token }}` để hiện mã 6 số.
+- Hàm `email_dang_nhap` cho màn đăng nhập tra email theo tên đăng nhập; ai biết tên đăng nhập sẽ thấy được email tương ứng.
 
 ## Xuất Excel
 Vào tab **Lịch sử**, lọc theo tháng, loại hoặc trạng thái, rồi bấm **Xuất Excel**. File có một dòng cho mỗi mặt hàng của mỗi phiếu, kèm người gửi, người duyệt, thời điểm và ghi chú.
