@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#1b2430;--mut:#5f6b7a;--line:#d9dee4;--soft:#f5f7f9;--head:#eef1f4;--brand:#0b5d4b;--brand2:#e8f3ef;
---nh:#1d6fd6;--kk:#7a3db8;--hh:#e0701b;--hd:#d32f2f;--kh:#6b7480;--xd:#0e7c86;--ok:#1e8e3e;--no:#d32f2f;--wait:#b26a00}
+--nh:#1d6fd6;--kk:#7a3db8;--hh:#e0701b;--hd:#d32f2f;--kh:#6b7480;--xd:#0e7c86;--tr:#a1527a;--ok:#1e8e3e;--no:#d32f2f;--wait:#b26a00}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -67,7 +67,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .lines{display:grid;gap:6px;margin-top:6px}
 .line{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) 60px minmax(0,2fr) 42px;gap:8px;align-items:center}
 .line .u{font-size:14px;color:var(--mut)}
-@media(max-width:640px){.line{grid-template-columns:minmax(0,1fr) 90px 42px}.line .u{display:none}.line .gc{grid-column:1/3}}
+.line .hsd{display:none}.lines.nh .line{grid-template-columns:minmax(0,3fr) minmax(0,1fr) 60px 150px minmax(0,2fr) 42px}.lines.nh .line .hsd{display:block}
+.st-het_han{background:#fdecea;color:var(--no);border-color:#f1aaa5}.st-sap_het_han{background:#fff4d6;color:var(--wait);border-color:#f0cf7a}.st-con_han{background:#e6f4ea;color:var(--ok);border-color:#9fd3ae}
+.ky{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 10px}.ky>div{min-width:150px}
+td.am{color:var(--no)}td.duong{color:var(--ok)}
+@media(max-width:640px){.line,.lines.nh .line{grid-template-columns:minmax(0,1fr) 90px 42px}.lines.nh .line .hsd{grid-column:1/3}.line .u{display:none}.line .gc{grid-column:1/3}}
 .form{max-width:920px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .cards{display:grid;gap:10px}
@@ -76,7 +80,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .card .hd b{font-size:15px;font-variant-numeric:tabular-nums}
 .card .bd{padding:8px 14px 12px}
 .meta{font-size:13px;color:var(--mut)}
-.c-NH{--c:var(--nh)}.c-KK{--c:var(--kk)}.c-HH{--c:var(--hh)}.c-HD{--c:var(--hd)}.c-KH{--c:var(--kh)}.c-XD{--c:var(--xd)}
+.c-NH{--c:var(--nh)}.c-KK{--c:var(--kk)}.c-HH{--c:var(--hh)}.c-HD{--c:var(--hd)}.c-KH{--c:var(--kh)}.c-XD{--c:var(--xd)}.c-TR{--c:var(--tr)}
 .k{color:var(--c);font-weight:700;font-size:13px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
 .k::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--c)}
 .tag{display:inline-block;border-radius:3px;padding:0 7px;font-size:12px;font-weight:700;border:1px solid}
@@ -212,6 +216,20 @@ tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{fo
     </div>
     <p class="meta" id="tkMeta" style="margin:-4px 0 10px"></p>
     <div class="scroll tbl"><table class="stack" id="tk"><thead><tr><th>Nhóm</th><th>Mã</th><th>Tên hàng</th><th class="n">Tồn</th><th>ĐVT</th><th class="n">Mức tối thiểu</th><th>Trạng thái</th><th>Kiểm kê gần nhất</th></tr></thead><tbody></tbody></table></div>
+
+    <h2 class="sec">Hạn sử dụng <span class="meta" id="hdMeta"></span></h2>
+    <p class="meta" style="margin:-4px 0 8px">Lấy từ hạn sử dụng ghi trên phiếu nhập. Số còn lại ước tính theo cách dùng hàng nhập trước trước. Báo "Sắp hết hạn" khi còn 3 ngày trở xuống.</p>
+    <div class="scroll tbl"><table class="stack" id="hd"><thead><tr><th>Tình trạng</th><th>Hàng</th><th>Lô nhập</th><th>NCC</th><th class="n">SL nhập</th><th class="n">Còn lại (ước tính)</th><th>Hạn sử dụng</th><th class="n">Còn (ngày)</th></tr></thead><tbody></tbody></table></div>
+
+    <h2 class="sec">Nhập - xuất - tồn theo kỳ</h2>
+    <div class="ky">
+      <div><label for="kyTu">Từ ngày</label><input type="date" id="kyTu"></div>
+      <div><label for="kyDen">Đến ngày</label><input type="date" id="kyDen"></div>
+      <div class="seg" id="kyNhanh"><button type="button" data-k="ngay">Hôm nay</button><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="truoc">Tháng trước</button><button type="button" data-k="nam">Năm nay</button></div>
+      <div><button id="kyXls" class="pri">Xuất Excel kỳ này</button></div>
+    </div>
+    <p class="meta" id="kyMeta" style="margin:0 0 8px"></p>
+    <div class="scroll tbl"><table class="stack" id="nxt"><thead><tr><th>Nhóm</th><th>Mã</th><th>Tên hàng</th><th class="n">Tồn đầu</th><th class="n">Nhập</th><th class="n">Xuất dùng</th><th class="n">Tiêu hủy</th><th class="n">Trả NCC</th><th class="n">Chênh kiểm kê</th><th class="n">Tồn cuối</th><th>ĐVT</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
 
   <section id="doanh-thu">
@@ -267,7 +285,7 @@ tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{fo
 
   <section id="duyet">
     <p class="note" id="duyetNote"></p>
-    <div class="legend"><span class="k c-NH">Nhập hàng</span><span class="k c-KK">Kiểm kê</span><span class="k c-HH">Hư hỏng / hủy hàng</span><span class="k c-XD">Xuất dùng</span><span class="k c-HD">Hủy đơn POS</span><span class="k c-KH">Khác</span></div>
+    <div class="legend"><span class="k c-NH">Nhập hàng</span><span class="k c-KK">Kiểm kê</span><span class="k c-HH">Hư hỏng / hủy hàng</span><span class="k c-XD">Xuất dùng</span><span class="k c-TR">Trả hàng NCC</span><span class="k c-HD">Hủy đơn POS</span><span class="k c-KH">Khác</span></div>
     <div class="cards" id="pending"></div>
   </section>
 
@@ -337,7 +355,7 @@ tr.sel td{background:var(--brand2)!important}tr.click{cursor:pointer}tfoot td{fo
 <script>
 {
 const GROUPS={NL:"Nguyên liệu pha chế",TP:"Topping",BB:"Bao bì",CC:"Dụng cụ (CCDC)",TB:"Máy móc - Thiết bị",TPH:"Tạp phẩm - Vệ sinh"};
-const LOAI={NH:"Nhập hàng",XD:"Xuất dùng",KK:"Kiểm kê",HH:"Hư hỏng / hủy hàng",HD:"Hủy đơn POS",KH:"Khác"};
+const LOAI={NH:"Nhập hàng",XD:"Xuất dùng",KK:"Kiểm kê",HH:"Hư hỏng / hủy hàng",HD:"Hủy đơn POS",TR:"Trả hàng NCC",KH:"Khác"};
 const TK={het:"Hết hàng",sap_het:"Sắp hết",con:"Còn hàng",chua:"Chưa nhập"};
 const ST={cho:"Chờ duyệt",ok:"Đã duyệt",tuchoi:"Từ chối"};
 const ROLE={chu:"Chủ quán",quan_ly:"Quản lý",nhan_vien:"Nhân viên",xem:"Chỉ xem",moi:"Chờ cấp quyền"};
@@ -451,7 +469,7 @@ async function loadItems(){const {data,error}=await sb.from("hang").select("*").
 async function loadPeople(){const {data,error}=await sb.from("nguoi_dung").select("*").order("tao_luc");if(error)return connErr(error);
   people=new Map(data.map(p=>[p.id,p]));render()}
 let ton=[];
-async function loadTon(){const {data,error}=await sb.from("ton_kho").select("*").order("nhom").order("ma");if(error)return connErr(error);ton=data;renderTon()}
+async function loadTon(){const {data,error}=await sb.from("ton_kho").select("*").order("nhom").order("ma");if(error)return connErr(error);ton=data;renderTon();loadHanDung();if($("kyTu").value)loadNxt();else kyNhanh("thang")}
 async function loadPhieu(){const {data,error}=await sb.from("phieu").select("*").order("gui_luc",{ascending:false}).limit(3000);if(error)return connErr(error);
   $("conn").hidden=true;phieu=data;const ids=new Set(data.flatMap(p=>[p.nguoi_gui,p.nguoi_duyet]).filter(Boolean));
   if([...ids].some(i=>!people.has(i)))await loadPeople();render()}
@@ -470,30 +488,32 @@ addEventListener("hashchange",route);
 $("loai").innerHTML=Object.entries(LOAI).map(([k,v])=>`<button type="button" class="c-${k}" data-k="${k}" aria-pressed="${k===loai}">${v}</button>`).join("");
 $("loai").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;loai=b.dataset.k;
   for(const x of $("loai").children)x.setAttribute("aria-pressed",x.dataset.k===loai);applyLoai()});
-function applyLoai(){$("wNcc").hidden=loai!=="NH";$("wDon").hidden=loai!=="HD";$("wTien").hidden=!(loai==="NH"||loai==="HD");
-  $("lTien").textContent=loai==="HD"?"Giá trị đơn (₫)":"Tổng tiền (₫)";$("wLines").hidden=loai==="HD";
-  $("lLines").textContent=loai==="KK"?"Hàng hóa và số lượng đếm thực tế":loai==="XD"?"Hàng lấy ra dùng / bán":"Hàng hóa";
-  $("lGhi").textContent=loai==="HD"||loai==="HH"?"Lý do (bắt buộc)":"Ghi chú"}
+function applyLoai(){$("wNcc").hidden=!(loai==="NH"||loai==="TR");$("wDon").hidden=loai!=="HD";$("wTien").hidden=!(loai==="NH"||loai==="HD"||loai==="TR");
+  $("lTien").textContent=loai==="HD"?"Giá trị đơn (₫)":loai==="TR"?"Giá trị hàng trả (₫)":"Tổng tiền (₫)";$("wLines").hidden=loai==="HD";
+  $("lLines").textContent=loai==="KK"?"Hàng hóa và số lượng đếm thực tế":loai==="XD"?"Hàng lấy ra dùng / bán":loai==="NH"?"Hàng hóa, số lượng và hạn sử dụng (nếu có)":loai==="TR"?"Hàng trả lại nhà cung cấp":"Hàng hóa";
+  $("lines").classList.toggle("nh",loai==="NH");
+  $("lGhi").textContent=loai==="HD"||loai==="HH"||loai==="TR"?"Lý do (bắt buộc)":"Ghi chú"}
 $("ngay").value=today();
 const dl=document.createElement("datalist");dl.id="dlItems";document.body.append(dl);
 function fillDatalist(){dl.innerHTML=[...items.values()].map(i=>`<option value="${esc(i.ma)} · ${esc(i.ten)}"></option>`).join("")}
 function findItem(v){const ma=String(v).split("·")[0].trim().toUpperCase();return items.get(ma)||[...items.values()].find(i=>i.ten.toLowerCase()===String(v).trim().toLowerCase())}
 function addLine(){const d=document.createElement("div");d.className="line";
-  d.innerHTML=`<input class="gc" list="dlItems" placeholder="Gõ mã hoặc tên hàng" aria-label="Hàng"><input inputmode="decimal" placeholder="SL" aria-label="Số lượng"><span class="u"></span><input class="gc" placeholder="Ghi chú dòng" aria-label="Ghi chú dòng"><button type="button" aria-label="Xóa dòng">×</button>`;
+  d.innerHTML=`<input class="gc" list="dlItems" placeholder="Gõ mã hoặc tên hàng" aria-label="Hàng"><input inputmode="decimal" placeholder="SL" aria-label="Số lượng"><span class="u"></span><input type="date" class="hsd" title="Hạn sử dụng" aria-label="Hạn sử dụng"><input class="gc" placeholder="Ghi chú dòng" aria-label="Ghi chú dòng"><button type="button" aria-label="Xóa dòng">×</button>`;
   const [it,,u]=d.children;it.addEventListener("input",()=>{const i=findItem(it.value);u.textContent=i?i.dvt||"":""});
   d.lastElementChild.onclick=()=>{d.remove();if(!$("lines").children.length)addLine()};$("lines").append(d)}
 $("addLine").onclick=addLine;addLine();applyLoai();
 
 $("send").onclick=async()=>{
   const lines=[];
-  if(loai!=="HD")for(const d of $("lines").children){const [it,q,g]=d.querySelectorAll("input");if(!it.value.trim())continue;
-    const i=findItem(it.value);lines.push({ma:i?i.ma:"",ten:i?i.ten:it.value.trim(),nhom:i?i.nhom:"",dvt:i?i.dvt||"":"",sl:num(q.value),ghi_chu:g.value.trim()})}
-  const p={loai,ngay:$("ngay").value||today(),ncc:loai==="NH"?$("ncc").value.trim():null,ma_don:loai==="HD"?$("maDon").value.trim():null,
-    tien:(loai==="NH"||loai==="HD")?num($("tien").value):0,dong:lines,ghi_chu:$("ghiChu").value.trim()||null};
+  if(loai!=="HD")for(const d of $("lines").children){const [it,q,h,g]=d.querySelectorAll("input");if(!it.value.trim())continue;
+    const i=findItem(it.value),l={ma:i?i.ma:"",ten:i?i.ten:it.value.trim(),nhom:i?i.nhom:"",dvt:i?i.dvt||"":"",sl:num(q.value),ghi_chu:g.value.trim()};
+    if(loai==="NH"&&h.value)l.hsd=h.value;lines.push(l)}
+  const p={loai,ngay:$("ngay").value||today(),ncc:loai==="NH"||loai==="TR"?$("ncc").value.trim():null,ma_don:loai==="HD"?$("maDon").value.trim():null,
+    tien:(loai==="NH"||loai==="HD"||loai==="TR")?num($("tien").value):0,dong:lines,ghi_chu:$("ghiChu").value.trim()||null};
   if(loai==="HD"&&!p.ma_don)return toast("Nhập mã đơn cần hủy");
   if(loai!=="HD"&&!lines.length)return toast("Thêm ít nhất 1 dòng hàng");
   if(loai!=="KK"&&lines.some(l=>!l.sl))return toast("Dòng nào cũng cần số lượng");
-  if((loai==="HD"||loai==="HH")&&!p.ghi_chu)return toast("Cần ghi lý do");
+  if((loai==="HD"||loai==="HH"||loai==="TR")&&!p.ghi_chu)return toast("Cần ghi lý do");
   p.so=loai+"-"+p.ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
   $("send").disabled=true;
   const {error}=await sb.from("phieu").insert(p);
@@ -519,8 +539,9 @@ document.addEventListener("click",e=>{
 /* ---------- render ---------- */
 const tag=g=>`<span class="tag t-${GROUPS[g]?g:"X"}">${esc(g||"—")}</span>`;
 function linesHtml(p){if(p.loai==="HD")return `<div style="padding-top:6px">Mã đơn Sapo: <b>${esc(p.ma_don)}</b>${p.tien?" · "+esc(money(p.tien)):""}</div>`;
-  return `<table class="stack tbl"><thead><tr><th>Nhóm</th><th>Mã</th><th>Hàng</th><th class="n">SL</th><th>Ghi chú</th></tr></thead><tbody>`+
-    (p.dong||[]).map(l=>`<tr><td>${tag(l.nhom)}</td><td>${esc(l.ma)}</td><td>${esc(l.ten)}</td><td class="n">${esc(l.sl)} ${esc(l.dvt)}</td><td>${esc(l.ghi_chu)}</td></tr>`).join("")+`</tbody></table>`}
+  const H=(p.dong||[]).some(l=>l.hsd);
+  return `<table class="stack tbl"><thead><tr><th>Nhóm</th><th>Mã</th><th>Hàng</th><th class="n">SL</th>${H?"<th>Hạn sử dụng</th>":""}<th>Ghi chú</th></tr></thead><tbody>`+
+    (p.dong||[]).map(l=>`<tr><td>${tag(l.nhom)}</td><td>${esc(l.ma)}</td><td>${esc(l.ten)}</td><td class="n">${esc(l.sl)} ${esc(l.dvt)}</td>${H?`<td>${vnDate(l.hsd)}</td>`:""}<td>${esc(l.ghi_chu)}</td></tr>`).join("")+`</tbody></table>`}
 function card(p,mode){const s=p.trang_thai,k=LOAI[p.loai]?p.loai:"KH";
   return `<article class="card c-${k}"><div class="hd"><span class="k">${esc(LOAI[p.loai]||p.loai)}</span><b>${esc(p.so)}</b><span class="st st-${esc(s)}">${ST[s]||esc(s)}</span>
   <span class="meta">Ngày ${vnDate(p.ngay)} · ${esc(nm(p.nguoi_gui))} gửi lúc ${esc(vnTime(p.gui_luc))}${p.ncc?" · NCC: "+esc(p.ncc):""}${p.loai==="NH"&&p.tien?" · "+esc(money(p.tien)):""}</span></div>
@@ -597,6 +618,39 @@ $("tkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   ws["!cols"]=[6,9,32,7,12,12,12,16,12,12,12,12].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:L${last}`};
   for(let n=R0+1;n<=last;n++)for(const c of"EGHIJL"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0.###"}
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ton kho");XLSX.writeFile(wb,"TucTacTea_TonKho_"+today()+".xlsx")};
+/* ---------- hạn sử dụng ---------- */
+const HDT={het_han:"Đã hết hạn",sap_het_han:"Sắp hết hạn",con_han:"Còn hạn"};let hdRows=[];
+async function loadHanDung(){const {data,error}=await sb.from("han_dung").select("*");if(error)return;hdRows=data;
+  const n=data.filter(r=>r.trang_thai!=="con_han").length;$("hdMeta").textContent=data.length?`${data.length} lô còn hàng · ${n} lô cần xử lý`:"";
+  $("hd").tBodies[0].innerHTML=data.length?data.map(r=>`<tr class="${r.trang_thai==="het_han"?"r-het":r.trang_thai==="sap_het_han"?"r-sap_het":""}"><td><span class="st st-${r.trang_thai}">${HDT[r.trang_thai]}</span></td><td>${tag(r.nhom)} ${esc(r.ten)}</td>
+    <td>${esc(r.so)} <span class="meta">${vnDate(r.ngay_nhap)}</span></td><td>${esc(r.ncc)}</td><td class="n">${fmtN(r.sl_nhap)}</td><td class="n"><b>${fmtN(r.con_lai)}</b> ${esc(r.dvt||"")}</td><td>${vnDate(r.hsd)}</td><td class="n">${r.so_ngay<0?`<span style="color:var(--no)">quá ${-r.so_ngay}</span>`:r.so_ngay}</td></tr>`).join("")
+    :`<tr><td colspan="8" class="empty">Chưa có lô hàng nào ghi hạn sử dụng (ghi ở phiếu Nhập hàng).</td></tr>`}
+
+/* ---------- nhập - xuất - tồn theo kỳ ---------- */
+let nxtRows=[];
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function kyNhanh(k){const t=new Date(),y=t.getFullYear(),m=t.getMonth();
+  const [a,b]=k==="ngay"?[t,t]:k==="thang"?[new Date(y,m,1),new Date(y,m+1,0)]:k==="truoc"?[new Date(y,m-1,1),new Date(y,m,0)]:[new Date(y,0,1),new Date(y,11,31)];
+  $("kyTu").value=iso(a);$("kyDen").value=iso(b);for(const x of $("kyNhanh").children)x.setAttribute("aria-pressed",x.dataset.k===k);loadNxt()}
+$("kyNhanh").addEventListener("click",e=>{const b=e.target.closest("button");if(b)kyNhanh(b.dataset.k)});
+for(const id of["kyTu","kyDen"])$(id).addEventListener("change",()=>{for(const x of $("kyNhanh").children)x.setAttribute("aria-pressed",false);loadNxt()});
+async function loadNxt(){if(!role||role==="moi")return;const tu=$("kyTu").value,den=$("kyDen").value;if(!tu||!den||tu>den)return;
+  const {data,error}=await sb.rpc("nxt",{p_tu:tu,p_den:den});if(error)return toast(errMsg(error));nxtRows=data;
+  const soNgay=Math.round((new Date(den)-new Date(tu))/864e5)+1,ps=data.filter(r=>[r.nhap,r.dung,r.huy,r.tra,r.chenh_kk].some(x=>Number(x)));
+  $("kyMeta").textContent=`${vnDate(tu)} – ${vnDate(den)} (${soNgay} ngày) · ${ps.length} mặt hàng có phát sinh. Tồn cuối = Tồn đầu + Nhập − Dùng − Hủy − Trả + Chênh kiểm kê.`;
+  const c=v=>Number(v)?fmtN(v):"";
+  $("nxt").tBodies[0].innerHTML=data.length?data.map(r=>`<tr><td>${tag(r.nhom)}</td><td>${esc(r.ma)}</td><td>${esc(r.ten)}</td><td class="n">${fmtN(r.ton_dau)}</td><td class="n duong">${c(r.nhap)}</td><td class="n">${c(r.dung)}</td>
+    <td class="n am">${c(r.huy)}</td><td class="n">${c(r.tra)}</td><td class="n">${Number(r.chenh_kk)?(r.chenh_kk>0?"+":"")+fmtN(r.chenh_kk):""}</td><td class="n"><b>${fmtN(r.ton_cuoi)}</b></td><td>${esc(r.dvt||"")}</td></tr>`).join("")
+    :`<tr><td colspan="11" class="empty">Không có dữ liệu trong kỳ này.</td></tr>`}
+$("kyXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");if(!nxtRows.length)return toast("Kỳ này chưa có dữ liệu");
+  const tu=$("kyTu").value,den=$("kyDen").value,R0=3,aoa=[[`Nhập - xuất - tồn Túc Tắc Tea: ${vnDate(tu)} – ${vnDate(den)}`],[],
+    ["Nhóm","Mã","Tên hàng","ĐVT","Tồn đầu kỳ","Nhập","Xuất dùng","Tiêu hủy","Trả NCC","Chênh lệch kiểm kê","Tồn cuối kỳ"]];
+  nxtRows.forEach((r,i)=>{const n=R0+1+i;aoa.push([r.nhom,r.ma,r.ten,r.dvt||"",+r.ton_dau,+r.nhap,+r.dung,+r.huy,+r.tra,+r.chenh_kk,{t:"n",f:`E${n}+F${n}-G${n}-H${n}-I${n}+J${n}`}])});
+  const last=R0+nxtRows.length;aoa.push(["","","Số mặt hàng có nhập","",{t:"n",f:`COUNTIF(F${R0+1}:F${last},">0")`}],["","","Số mặt hàng có tiêu hủy","",{t:"n",f:`COUNTIF(H${R0+1}:H${last},">0")`}]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[6,9,30,7,11,10,10,10,10,12,11].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:K${last}`};
+  for(let n=R0+1;n<=last;n++)for(const c of"EFGHIJK"){const x=ws[c+n];if(x)x.z="#,##0.###"}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Nhap xuat ton");XLSX.writeFile(wb,`TucTacTea_NXT_${tu}_${den}.xlsx`)};
+
 $("iNhom").innerHTML=Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">${k} · ${v}</option>`).join("");
 $("iMa").addEventListener("change",()=>{const i=items.get($("iMa").value.trim().toUpperCase());if(i){$("iTen").value=i.ten;$("iNhom").value=i.nhom;$("iDvt").value=i.dvt||""}});
 $("iSave").onclick=async()=>{const ma=$("iMa").value.trim().toUpperCase(),ten=$("iTen").value.trim();

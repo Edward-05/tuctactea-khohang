@@ -3,6 +3,8 @@
 //   {"id": "<phieu id>"}     trigger 003 gọi khi có phiếu mới / phiếu được duyệt hoặc từ chối.
 //                             Phiếu được duyệt mà làm hàng hết / sắp hết → cảnh báo tồn kho.
 //   {"bao_cao": "ngay"}       pg_cron gọi lúc 22:00 (006). Mỗi ngày gửi tối đa 1 lần.
+//   {"bao_cao": "thang"}      pg_cron gọi 7:00 ngày 1 (008): báo cáo trọn tháng trước, đúng số ngày theo lịch.
+//   {"bao_cao": "nam"}        pg_cron gọi 7:00 ngày 1/1 (008): báo cáo trọn năm trước. Mỗi kỳ gửi 1 lần.
 //   {"khoa": 1}               app lấy khóa công khai để bật thông báo đẩy (tự tạo khóa lần đầu).
 // Secrets: SMTP_USER, SMTP_PASS. Tùy chọn: BAO_CAO_CC (email phụ, cách nhau dấu phẩy), APP_URL.
 import nodemailer from "npm:nodemailer@6.9.16";
@@ -10,8 +12,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import * as XLSX from "npm:xlsx@0.18.5";
 
-const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", KH: "Khác" };
-const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86" };
+const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", TR: "Trả hàng NCC", KH: "Khác" };
+const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86", TR: "#a1527a" };
 const NOI_BO = "@tuctactea.app";
 const CC = (Deno.env.get("BAO_CAO_CC") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 const APP = Deno.env.get("APP_URL") ?? "https://edward-05.github.io/tuctactea-khohang/";
@@ -138,7 +140,7 @@ async function xuLyPhieu(id: string) {
       kq.push = await guiPush([p.nguoi_gui], { title: `Phiếu ${ok ? "đã duyệt" : "bị từ chối"}`, body: `${p.so}${p.ghi_chu_duyet ? " · " + p.ghi_chu_duyet : ""}`, url: APP + "#gui", tag: "phieu-" + p.id });
     }
     // Duyệt phiếu làm giảm / chốt tồn → kiểm tra hàng hết, sắp hết
-    if (ok && ["HH", "XD", "KK"].includes(p.loai)) kq.canh_bao = await canhBaoTon(p, nd);
+    if (ok && ["HH", "XD", "KK", "TR"].includes(p.loai)) kq.canh_bao = await canhBaoTon(p, nd);
   }
   return json(kq);
 }
@@ -160,38 +162,266 @@ async function canhBaoTon(p: any, nd: ND[]) {
   return data.length;
 }
 
+/* ---------- Dữ liệu dùng chung cho báo cáo ---------- */
+const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const STP: Record<string, string> = { cho: "Chờ duyệt", ok: "Đã duyệt", tuchoi: "Từ chối" };
+const ngayX = (s: string) => new Date(s + "T00:00:00Z");
+const f = (x: string, t: "n" | "s" = "n") => ({ t, f: x });
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** Mọi ngày từ tu tới den (theo lịch thật: tháng 2 có 28/29 ngày, năm nhuận...). */
+function cacNgay(tu: string, den: string) {
+  const r: string[] = [];
+  for (let d = ngayX(tu); iso(d) <= den; d = new Date(d.getTime() + 864e5)) r.push(iso(d));
+  return r;
+}
+const cuoiThang = (y: number, m: number) => iso(new Date(Date.UTC(y, m, 0)));   // m: 1..12
+const HD_TT: Record<string, string> = { het_han: "Đã hết hạn", sap_het_han: "Sắp hết hạn", con_han: "Còn hạn" };
+const coPS = (r: any) => [r.nhap, r.dung, r.huy, r.tra, r.chenh_kk].some((x) => Number(x) !== 0);
+function chk<T>(r: { data: T | null; error: any }): T { if (r.error) throw r.error; return r.data as T; }
+
+type Ky = { ten: string; tu: string; den: string };
+async function duLieuKy(k: Ky) {
+  const [nd, ca, nxt, dong, ph, hd, hang] = await Promise.all([
+    nguoiDung(),
+    db.from("chot_ca").select("*").gte("ngay", k.tu).lte("ngay", k.den).order("ngay").then(chk),
+    db.rpc("nxt", { p_tu: k.tu, p_den: k.den }).then(chk),
+    db.from("kho_dong").select("*").gte("ngay", k.tu).lte("ngay", k.den).in("loai", ["NH", "XD", "HH", "TR"]).order("ngay").order("gui_luc").then(chk),
+    db.from("phieu").select("*").gte("ngay", k.tu).lte("ngay", k.den).order("ngay").order("gui_luc").then(chk),
+    db.from("han_dung").select("*").then(chk),
+    db.from("hang").select("ma,ten,dvt,nhom").then(chk),
+  ]);
+  const H = new Map((hang as any[]).map((h) => [h.ma, h]));
+  const ten = (uid: string) => { const u = nd.find((x) => x.id === uid); return u?.ten || u?.ten_dang_nhap || ""; };
+  return { nd, ca: ca as any[], nxt: nxt as any[], dong: dong as any[], phieu: ph as any[], hd: hd as any[], H, ten };
+}
+type DL = Awaited<ReturnType<typeof duLieuKy>>;
+
+/* ---------- Các sheet Excel (công thức để đối chiếu, sửa số là tự tính lại) ---------- */
+function dinhDang(ws: XLSX.WorkSheet, cot: string, tu: number, den: number, z: string) {
+  for (let n = tu; n <= den; n++) for (const c of cot) { const x = ws[c + n]; if (x && (x.t === "n" || x.f)) x.z = z; }
+}
+const cols = (ws: XLSX.WorkSheet, w: number[]) => { ws["!cols"] = w.map((x) => ({ wch: x })); };
+
+/** Doanh thu từng ngày, liệt kê ĐỦ mọi ngày của kỳ (ngày chưa chốt ca để trống). */
+function sheetDoanhThu(tieuDe: string, ngays: string[], ca: any[], ten: (id: string) => string) {
+  const R0 = 3, a = R0 + 1, b = R0 + ngays.length, T = b + 1, M = new Map(ca.map((r) => [r.ngay, r]));
+  const dt: any[][] = [[tieuDe], [], ["Ngày", "Thứ", "Tiền mặt", "Chuyển khoản / QR", "Thẻ", "TỔNG TẠI QUÁN", "GrabFood", "ShopeeFood", "App khác", "TỔNG APP", "TỔNG NGÀY",
+    "Đơn tại quán", "Đơn app", "Tổng đơn", "TB / đơn", "% App", "Số đơn hủy", "Giá trị hủy", "Tỷ lệ hủy", "Người chốt", "Ghi chú"]];
+  ngays.forEach((d, i) => {
+    const n = a + i, r = M.get(d), v = (k: string) => r ? Number(r[k]) : null;
+    dt.push([ngayX(d), THU[ngayX(d).getUTCDay()], v("tien_mat"), v("chuyen_khoan"), v("tien_the"), f(`SUM(C${n}:E${n})`), v("grab"), v("shopee"), v("app_khac"),
+      f(`SUM(G${n}:I${n})`), f(`F${n}+J${n}`), v("so_don_quan"), v("so_don_app"), f(`SUM(L${n}:M${n})`), f(`IF(N${n}>0,K${n}/N${n},0)`), f(`IF(K${n}>0,J${n}/K${n},0)`),
+      v("so_don_huy"), v("tien_huy"), f(`IF(N${n}+Q${n}>0,Q${n}/(N${n}+Q${n}),0)`), r ? ten(r.nguoi_tao) : "Chưa chốt ca", r?.ghi_chu ?? ""]);
+  });
+  const C = "CDEFGHIJKLMN".split("");
+  dt.push(["TỔNG KỲ", f(`COUNT(C${a}:C${b})&" ngày chốt / ${ngays.length}"`, "s"), ...C.map((c) => f(`SUM(${c}${a}:${c}${b})`)), f(`IF(N${T}>0,K${T}/N${T},0)`),
+    f(`IF(K${T}>0,J${T}/K${T},0)`), f(`SUM(Q${a}:Q${b})`), f(`SUM(R${a}:R${b})`), f(`IF(N${T}+Q${T}>0,Q${T}/(N${T}+Q${T}),0)`)]);
+  dt.push(["TB / NGÀY CHỐT", "", ...C.map((c) => f(`IFERROR(AVERAGE(${c}${a}:${c}${b}),0)`))]);
+  dt.push(["CAO NHẤT", "", ...C.map((c) => f(`MAX(${c}${a}:${c}${b})`))]);
+  const ws = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(ws, "CDEFGHIJKOR", a, T + 2, "#,##0"); dinhDang(ws, "PS", a, T, "0.0%");
+  cols(ws, [12, 14, 13, 15, 11, 15, 12, 12, 11, 13, 15, 10, 9, 9, 11, 7, 9, 11, 9, 16, 36]);
+  ws["!autofilter"] = { ref: `A${R0}:U${b}` };
+  return { ws, a, b };
+}
+
+/** Doanh thu theo tháng, tính bằng công thức từ sheet doanh thu từng ngày. */
+function sheetTheoThang(nam: number, sh: string, a: number, b: number) {
+  const r = (c: string) => `'${sh}'!$${c}$${a}:$${c}$${b}`;
+  const sp = (c: string, n: number) => f(`SUMPRODUCT((MONTH(${r("A")})=${n})*${r(c)})`);
+  const dt: any[][] = [[`Doanh thu Túc Tắc Tea – năm ${nam} theo tháng`], [],
+    ["Tháng", "Số ngày", "Ngày đã chốt", "TỔNG TẠI QUÁN", "TỔNG APP", "TỔNG DOANH THU", "% App", "Đơn tại quán", "Đơn app", "Tổng đơn", "TB / đơn", "TB / ngày chốt", "Đơn hủy", "Giá trị hủy", "So với tháng trước"]];
+  for (let m = 1; m <= 12; m++) {
+    const n = 3 + m;
+    dt.push([`Tháng ${m}`, Number(cuoiThang(nam, m).slice(8)), f(`SUMPRODUCT((MONTH(${r("A")})=${m})*(${r("C")}<>""))`),
+      sp("F", m), sp("J", m), f(`D${n}+E${n}`), f(`IF(F${n}>0,E${n}/F${n},0)`), sp("L", m), sp("M", m), f(`H${n}+I${n}`), f(`IF(J${n}>0,F${n}/J${n},0)`),
+      f(`IF(C${n}>0,F${n}/C${n},0)`), sp("Q", m), sp("R", m), m === 1 ? "" : f(`IF(F${n - 1}>0,F${n}/F${n - 1}-1,"")`)]);
+  }
+  dt.push(["CẢ NĂM", f("SUM(B4:B15)"), f("SUM(C4:C15)"), f("SUM(D4:D15)"), f("SUM(E4:E15)"), f("SUM(F4:F15)"), f("IF(F16>0,E16/F16,0)"), f("SUM(H4:H15)"), f("SUM(I4:I15)"),
+    f("SUM(J4:J15)"), f("IF(J16>0,F16/J16,0)"), f("IF(C16>0,F16/C16,0)"), f("SUM(M4:M15)"), f("SUM(N4:N15)")]);
+  dt.push(["TB / THÁNG", "", "", f("AVERAGE(D4:D15)"), f("AVERAGE(E4:E15)"), f("AVERAGE(F4:F15)")]);
+  const ws = XLSX.utils.aoa_to_sheet(dt);
+  dinhDang(ws, "DEFKLN", 4, 17, "#,##0"); dinhDang(ws, "GO", 4, 16, "0.0%");
+  cols(ws, [10, 8, 11, 16, 14, 16, 7, 11, 9, 9, 11, 13, 8, 11, 14]);
+  return ws;
+}
+
+/** Nhập - xuất - tồn: Tồn cuối = Tồn đầu + Nhập − Dùng − Hủy − Trả + Chênh lệch kiểm kê. */
+function sheetNXT(tieuDe: string, rows: any[], thang?: string) {
+  const R0 = 3, a = R0 + 1, off = thang ? 1 : 0;
+  const dau = [...(thang ? ["Tháng"] : []), "Nhóm", "Mã", "Tên hàng", "ĐVT", "Tồn đầu kỳ", "Nhập", "Xuất dùng", "Tiêu hủy", "Trả NCC", "Chênh lệch kiểm kê", "Tồn cuối kỳ"];
+  const L = (i: number) => String.fromCharCode(65 + i + off);
+  const dt: any[][] = [[tieuDe], [], dau];
+  rows.forEach((r, i) => {
+    const n = a + i;
+    dt.push([...(thang ? [r.thang] : []), r.nhom, r.ma, r.ten, r.dvt ?? "", Number(r.ton_dau), Number(r.nhap), Number(r.dung), Number(r.huy), Number(r.tra), Number(r.chenh_kk),
+      f(`${L(4)}${n}+${L(5)}${n}-${L(6)}${n}-${L(7)}${n}-${L(8)}${n}+${L(9)}${n}`)]);
+  });
+  if (!rows.length) dt.push(["Không có phát sinh"]);
+  const ws = XLSX.utils.aoa_to_sheet(dt);
+  dinhDang(ws, "EFGHIJKL", a, a + rows.length, "#,##0.###");
+  cols(ws, [...(thang ? [9] : []), 6, 9, 30, 7, 11, 10, 10, 10, 10, 12, 11]);
+  if (rows.length) ws["!autofilter"] = { ref: `A${R0}:${L(10)}${R0 + rows.length}` };
+  return ws;
+}
+
+/** Từng dòng hàng của phiếu nhập / dùng / hủy / trả trong kỳ. */
+function sheetDong(dong: any[], phieu: any[], H: Map<string, any>, ten: (id: string) => string) {
+  const P = new Map(phieu.map((p) => [p.id, p]));
+  const dt: any[][] = [["Ngày", "Số phiếu", "Loại", "Nhà cung cấp", "Mã", "Tên hàng", "SL", "ĐVT", "Hạn sử dụng", "Tiền cả phiếu", "Người gửi", "Lý do / ghi chú"]];
+  for (const d of dong) {
+    const p = P.get(d.phieu_id), h = H.get(d.ma);
+    dt.push([ngayX(d.ngay), d.so, LOAI[d.loai] ?? d.loai, d.ncc ?? "", d.ma, h?.ten ?? "", Number(d.sl), h?.dvt ?? "", d.hsd ? ngayX(d.hsd) : "",
+      p && Number(p.tien) ? Number(p.tien) : "", p ? ten(p.nguoi_gui) : "", p?.ghi_chu ?? ""]);
+  }
+  if (dt.length === 1) dt.push(["Không có phát sinh"]);
+  const ws = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(ws, "J", 2, dt.length, "#,##0"); dinhDang(ws, "G", 2, dt.length, "#,##0.###");
+  cols(ws, [11, 16, 16, 16, 9, 28, 8, 7, 12, 13, 14, 36]);
+  if (dong.length) ws["!autofilter"] = { ref: `A1:L${dt.length}` };
+  return ws;
+}
+
+/** Tiền nhập hàng theo phiếu và theo nhà cung cấp. */
+function sheetTienNhap(phieu: any[]) {
+  const nh = phieu.filter((p) => p.loai === "NH" && p.trang_thai === "ok");
+  const ncc = [...new Set(nh.map((p) => p.ncc || "(không ghi)"))];
+  const n1 = nh.length + 1;
+  const dt: any[][] = [["Ngày", "Số phiếu", "Nhà cung cấp", "Tiền nhập", "", "Nhà cung cấp", "Số phiếu", "Tổng tiền"]];
+  nh.forEach((p, i) => { dt.push([ngayX(p.ngay), p.so, p.ncc || "(không ghi)", Number(p.tien)]); });
+  ncc.forEach((x, i) => {
+    const row = dt[i + 1] ?? (dt[i + 1] = ["", "", "", ""]);
+    row[4] = ""; row[5] = x; row[6] = f(`COUNTIF(C$2:C$${n1},F${i + 2})`); row[7] = f(`SUMIF(C$2:C$${n1},F${i + 2},D$2:D$${n1})`);
+  });
+  dt.push(["TỔNG", f(`COUNTA(B2:B${n1})&" phiếu"`, "s"), "", f(`SUM(D2:D${n1})`)]);
+  const ws = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(ws, "DH", 2, dt.length, "#,##0");
+  cols(ws, [11, 16, 20, 14, 3, 20, 9, 14]);
+  return ws;
+}
+
+function sheetHanDung(hd: any[]) {
+  const dt: any[][] = [["Trạng thái", "Mã", "Tên hàng", "ĐVT", "Số phiếu nhập", "Ngày nhập", "NCC", "SL nhập", "Ước tính còn lại", "Hạn sử dụng", "Còn (ngày)"]];
+  for (const r of hd) dt.push([HD_TT[r.trang_thai] ?? r.trang_thai, r.ma, r.ten, r.dvt ?? "", r.so, ngayX(r.ngay_nhap), r.ncc ?? "", Number(r.sl_nhap), Number(r.con_lai), ngayX(r.hsd), Number(r.so_ngay)]);
+  if (dt.length === 1) dt.push(["Chưa có hàng nào được ghi hạn sử dụng"]);
+  dt.push([], ["Còn lại ước tính theo cách dùng hàng nhập trước trước (lô cũ hết trước)."]);
+  const ws = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(ws, "HI", 2, dt.length, "#,##0.###");
+  cols(ws, [13, 9, 28, 7, 16, 11, 16, 9, 14, 12, 10]);
+  return ws;
+}
+
+function sheetTon(ngay: string, ton: any[]) {
+  const K0 = 3, tk: any[][] = [[`Tồn kho lúc gửi báo cáo ${vnNgay(ngay)} – chỉ tính phiếu đã duyệt`], [],
+    ["Nhóm", "Mã", "Tên hàng", "ĐVT", "SL kiểm kê gần nhất", "Ngày kiểm kê", "Nhập sau kiểm kê", "Dùng + hủy + trả sau kiểm kê", "Tồn", "Mức tối thiểu", "Trạng thái", "Cần nhập thêm"]];
+  ton.forEach((r, i) => { const n = K0 + 1 + i;
+    tk.push([r.nhom, r.ma, r.ten, r.dvt ?? "", Number(r.sl_kiem_ke ?? 0), r.ngay_kiem_ke ? ngayX(r.ngay_kiem_ke) : "", Number(r.nhap_sau_kk), Number(r.xuat_sau_kk), f(`E${n}+G${n}-H${n}`),
+      r.muc_toi_thieu == null ? "" : Number(r.muc_toi_thieu),
+      r.trang_thai === "chua" ? "Chưa nhập" : f(`IF(I${n}<=0,"Hết hàng",IF(AND(J${n}<>"",I${n}<=J${n}),"Sắp hết","Còn hàng"))`, "s"),
+      f(`IF(J${n}="",0,MAX(0,J${n}-I${n}))`)]); });
+  const ws = XLSX.utils.aoa_to_sheet(tk, { cellDates: true, dateNF: "dd/mm/yyyy" });
+  dinhDang(ws, "EGHIJL", K0 + 1, K0 + ton.length, "#,##0.###");
+  cols(ws, [6, 9, 32, 7, 12, 12, 12, 16, 10, 12, 11, 12]);
+  ws["!autofilter"] = { ref: `A${K0}:L${K0 + ton.length}` };
+  return ws;
+}
+
+function sheetPhieu(phieu: any[], ten: (id: string) => string) {
+  const pk: any[][] = [["Số phiếu", "Loại", "Trạng thái", "Người gửi", "Gửi lúc", "Mã", "Tên hàng / Đơn", "SL", "ĐVT", "HSD", "NCC", "Tiền", "Người duyệt", "Ghi chú"]];
+  for (const p of phieu) {
+    const ds = p.loai === "HD" ? [{ ma: "", ten: "Đơn " + (p.ma_don ?? ""), sl: "", dvt: "" }] : (p.dong ?? []);
+    for (const d of ds) pk.push([p.so, LOAI[p.loai] ?? p.loai, STP[p.trang_thai] ?? p.trang_thai, ten(p.nguoi_gui), new Date(p.gui_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+      d.ma ?? "", d.ten ?? "", d.sl === "" || d.sl == null ? "" : Number(d.sl), d.dvt ?? "", d.hsd ? vnNgay(d.hsd) : "", p.ncc ?? "", Number(p.tien) || "", p.nguoi_duyet ? ten(p.nguoi_duyet) : "",
+      [d.ghi_chu, p.ghi_chu, p.ghi_chu_duyet && "Duyệt: " + p.ghi_chu_duyet].filter(Boolean).join(" | ")]);
+  }
+  if (pk.length === 1) pk.push(["Không có phiếu nào"]);
+  const ws = XLSX.utils.aoa_to_sheet(pk);
+  cols(ws, [16, 16, 11, 16, 18, 9, 30, 8, 7, 11, 14, 12, 16, 40]);
+  return ws;
+}
+const xlsx = (wb: XLSX.WorkBook) => new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+
+/* ---------- Phần thư dùng chung ---------- */
+const h3 = (t: string) => `<h3 style="font-size:15px;margin:18px 0 6px">${t}</h3>`;
+const mo = (t: string) => `<p style="color:#5f6b7a;font-size:13px;margin:4px 0">${t}</p>`;
+const pt = (x: number, t: number) => t ? Math.round(100 * x / t) + "%" : "–";
+function tongCa(ca: any[]) {
+  const S = (k: string) => ca.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  return { S, tong: S("tong"), quan: S("tai_quan"), app: S("app"), don: S("so_don") };
+}
+function bangDoanhThu(ca: any[], soNgay: number, ky = true) {
+  const { S, tong, quan, app, don } = tongCa(ca);
+  const max = ca.reduce((m, r) => !m || Number(r.tong) > Number(m.tong) ? r : m, null as any);
+  return bang(["Kênh", "Khoản", "Số tiền", "Số đơn"], [
+    [`<b style="color:#1e7a46">Bán tại quán</b>`, "Tiền mặt", tien(S("tien_mat")), ""], ["", "Chuyển khoản / QR", tien(S("chuyen_khoan")), ""], ["", "Thẻ", tien(S("tien_the")), ""],
+    ["", `<b style="color:#1e7a46">Tổng tại quán (${pt(quan, tong)})</b>`, `<b style="color:#1e7a46">${tien(quan)}</b>`, so(S("so_don_quan"))],
+    [`<b style="color:#c2410c">App giao đồ ăn</b>`, "GrabFood", tien(S("grab")), ""], ["", "ShopeeFood", tien(S("shopee")), ""], ["", "App khác", tien(S("app_khac")), ""],
+    ["", `<b style="color:#c2410c">Tổng app (${pt(app, tong)})</b>`, `<b style="color:#c2410c">${tien(app)}</b>`, so(S("so_don_app"))],
+    ["<b>TỔNG</b>", "", `<b>${tien(tong)}</b>`, `<b>${so(don)}</b>`],
+    ["", "Trung bình / đơn", don ? tien(Math.round(tong / don)) : "–", ""],
+    ...(ky ? [["", `Trung bình / ngày (${ca.length}/${soNgay} ngày đã chốt ca)`, ca.length ? tien(Math.round(tong / ca.length)) : "–", ""]] : []),
+    ...(ky && max ? [["", `Ngày cao nhất: ${vnNgay(max.ngay)}`, tien(max.tong), so(max.so_don)]] : []),
+    ["", "Đơn hủy", tien(S("tien_huy")), so(S("so_don_huy"))]], [2, 3]);
+}
+function bangNXT(rows: any[], toiDa = 40) {
+  const ps = rows.filter(coPS);
+  if (!ps.length) return `<p style="color:#5f6b7a">Không có nhập, dùng, hủy hay trả hàng nào.</p>`;
+  const sl = (x: any, dvt?: string) => Number(x) ? so(x) + (dvt ? " " + esc(dvt) : "") : "";
+  return bang(["Hàng", "Tồn đầu", "Nhập", "Dùng", "Hủy", "Trả", "Chênh KK", "Tồn cuối"], ps.slice(0, toiDa).map((r) => [
+    `${esc(r.ten)} <span style="color:#8a94a0">${esc(r.ma)}</span>`, so(r.ton_dau), sl(r.nhap), sl(r.dung), sl(r.huy), sl(r.tra),
+    Number(r.chenh_kk) ? `<span style="color:#b26a00">${Number(r.chenh_kk) > 0 ? "+" : ""}${so(r.chenh_kk)}</span>` : "", `<b>${so(r.ton_cuoi)}</b> ${esc(r.dvt ?? "")}`]), [1, 2, 3, 4, 5, 6, 7])
+    + (ps.length > toiDa ? mo(`… và ${ps.length - toiDa} mặt hàng khác, xem đủ trong file Excel.`) : "");
+}
+function bangHanDung(hd: any[]) {
+  const can = hd.filter((r) => r.trang_thai !== "con_han");
+  if (!can.length) return `<p style="color:#1e8e3e">Không có hàng hết hạn hoặc sắp hết hạn (trong 3 ngày).</p>`;
+  return bang(["Hàng", "Lô nhập", "Còn lại (ước tính)", "Hạn dùng", "Tình trạng"], can.map((r) => [esc(r.ten), `${esc(r.so)} · ${vnNgay(r.ngay_nhap)}`, `${so(r.con_lai)} ${esc(r.dvt ?? "")}`,
+    vnNgay(r.hsd), r.trang_thai === "het_han" ? `<b style="color:#d32f2f">Hết hạn ${-r.so_ngay} ngày</b>` : `<b style="color:#b26a00">${r.so_ngay ? "Còn " + r.so_ngay + " ngày" : "Hết hạn hôm nay"}</b>`]), [2]);
+}
+function bangNhap(phieu: any[]) {
+  const nh = phieu.filter((p) => p.loai === "NH" && p.trang_thai === "ok");
+  if (!nh.length) return `<p style="color:#5f6b7a">Không có phiếu nhập hàng nào được duyệt.</p>`;
+  const g = new Map<string, { n: number; t: number }>();
+  for (const p of nh) { const k = p.ncc || "(không ghi)"; const x = g.get(k) ?? { n: 0, t: 0 }; x.n++; x.t += Number(p.tien) || 0; g.set(k, x); }
+  const tong = nh.reduce((s, p) => s + (Number(p.tien) || 0), 0);
+  return bang(["Nhà cung cấp", "Số phiếu", "Tiền nhập"], [...[...g].sort((a, b) => b[1].t - a[1].t).map(([k, v]) => [esc(k), so(v.n), tien(v.t)]), ["<b>Tổng</b>", `<b>${so(nh.length)}</b>`, `<b>${tien(tong)}</b>`]], [1, 2]);
+}
+function bangHuyTra(dong: any[], H: Map<string, any>, phieu: any[]) {
+  const P = new Map(phieu.map((p) => [p.id, p]));
+  const ds = dong.filter((d) => d.loai === "HH" || d.loai === "TR");
+  if (!ds.length) return `<p style="color:#5f6b7a">Không có hàng tiêu hủy hay trả nhà cung cấp.</p>`;
+  return bang(["Ngày", "Loại", "Hàng", "SL", "Lý do"], ds.slice(0, 40).map((d) => [vnNgay(d.ngay), d.loai === "HH" ? `<span style="color:#e0701b">Tiêu hủy</span>` : `<span style="color:#a1527a">Trả NCC</span>`,
+    esc(H.get(d.ma)?.ten ?? d.ma), `${so(d.sl)} ${esc(H.get(d.ma)?.dvt ?? "")}`, esc(P.get(d.phieu_id)?.ghi_chu ?? "")]), [3]);
+}
+
 /* ---------- Báo cáo cuối ngày ---------- */
 async function baoCaoNgay() {
   const ngay = homNay();
   const { error: dup } = await db.from("bao_cao_da_gui").insert({ ngay });
   if (dup) return json({ ok: "da gui" });
   const thang = ngay.slice(0, 7);
-  const [nd, tk, ph, cc] = await Promise.all([
-    nguoiDung(),
-    db.from("ton_kho").select("*").order("nhom").order("ma"),
-    db.from("phieu").select("*").eq("ngay", ngay).order("gui_luc"),
-    db.from("chot_ca").select("*").gte("ngay", thang + "-01").lte("ngay", ngay).order("ngay"),
+  const [d, tk, thangCa, phAll] = await Promise.all([
+    duLieuKy({ ten: "ngày", tu: ngay, den: ngay }),
+    db.from("ton_kho").select("*").order("nhom").order("ma").then(chk),
+    db.from("chot_ca").select("*").gte("ngay", thang + "-01").lte("ngay", ngay).order("ngay").then(chk),
+    db.from("phieu").select("*").eq("ngay", ngay).order("gui_luc").then(chk),
   ]);
-  for (const r of [tk, ph, cc]) if (r.error) throw r.error;
-  const ca = (cc.data ?? []).find((r) => r.ngay === ngay);
-  const sumT = (k: string) => (cc.data ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
-  const thangTong = sumT("tong"), thangDon = sumT("so_don"), thangQuan = sumT("tai_quan"), thangApp = sumT("app");
-  const phieu = ph.data ?? [];
-  const dem = (f: (p: any) => boolean) => phieu.filter(f).length;
-  const het = (tk.data ?? []).filter((r) => r.trang_thai === "het"), sap = (tk.data ?? []).filter((r) => r.trang_thai === "sap_het");
-  const ten = (uid: string) => { const u = nd.find((x) => x.id === uid); return u?.ten || u?.ten_dang_nhap || ""; };
-  const file = fileExcel(ngay, cc.data ?? [], tk.data ?? [], phieu, ten);
+  const ton = tk as any[], caT = thangCa as any[], phieu = phAll as any[];
+  const ca = d.ca[0];
+  const ct = tongCa(caT);
+  const het = ton.filter((r) => r.trang_thai === "het"), sap = ton.filter((r) => r.trang_thai === "sap_het");
+  const hhd = d.hd.filter((r) => r.trang_thai !== "con_han");
+  const dem = (fn: (p: any) => boolean) => phieu.filter(fn).length;
 
-  const pt = (x: number, t: number) => t ? Math.round(100 * x / t) + "%" : "–";
-  const dt = ca
-    ? bang(["Kênh", "Khoản", "Số tiền", "Số đơn"], [
-        [`<b style="color:#1e7a46">Bán tại quán</b>`, "Tiền mặt", tien(ca.tien_mat), ""], ["", "Chuyển khoản / QR", tien(ca.chuyen_khoan), ""], ["", "Thẻ", tien(ca.tien_the), ""],
-        ["", `<b style="color:#1e7a46">Tổng tại quán (${pt(ca.tai_quan, ca.tong)})</b>`, `<b style="color:#1e7a46">${tien(ca.tai_quan)}</b>`, so(ca.so_don_quan)],
-        [`<b style="color:#c2410c">App giao đồ ăn</b>`, "GrabFood", tien(ca.grab), ""], ["", "ShopeeFood", tien(ca.shopee), ""], ["", "App khác", tien(ca.app_khac), ""],
-        ["", `<b style="color:#c2410c">Tổng app (${pt(ca.app, ca.tong)})</b>`, `<b style="color:#c2410c">${tien(ca.app)}</b>`, so(ca.so_don_app)],
-        ["<b>TỔNG NGÀY</b>", "", `<b>${tien(ca.tong)}</b>`, `<b>${so(ca.so_don)}</b>`],
-        ["", "Trung bình / đơn", ca.so_don ? tien(Math.round(ca.tong / ca.so_don)) : "–", ""],
-        ["", "Đơn hủy", tien(ca.tien_huy), so(ca.so_don_huy)]], [2, 3]) + (ca.ghi_chu ? `<p><b>Ghi chú ca:</b> ${esc(ca.ghi_chu)}</p>` : "")
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheetDoanhThu(`Doanh thu Túc Tắc Tea – tháng ${thang.slice(5)}/${thang.slice(0, 4)} (tới ${vnNgay(ngay)})`, cacNgay(thang + "-01", ngay), caT, d.ten).ws, "Doanh thu thang");
+  XLSX.utils.book_append_sheet(wb, sheetNXT(`Nhập - xuất - tồn ngày ${vnNgay(ngay)}`, d.nxt.filter(coPS)), "Kho trong ngay");
+  XLSX.utils.book_append_sheet(wb, sheetTon(ngay, ton), "Ton kho");
+  XLSX.utils.book_append_sheet(wb, sheetHanDung(d.hd), "Han dung");
+  XLSX.utils.book_append_sheet(wb, sheetPhieu(phieu, d.ten), "Phieu trong ngay");
+
+  const dt = ca ? bangDoanhThu([ca], 1, false)
+      + (ca.ghi_chu ? `<p><b>Ghi chú ca:</b> ${esc(ca.ghi_chu)}</p>` : "")
     : `<p style="color:#d32f2f"><b>Chưa chốt ca hôm nay.</b> Vào app, tab Doanh thu để nhập.</p>`;
   const tonHtml = het.length + sap.length
     ? bang(["Mã", "Hàng", "Tồn", "Tối thiểu", "Trạng thái"], [...het, ...sap].map((r) => [esc(r.ma), esc(r.ten), `${so(r.ton)} ${esc(r.dvt ?? "")}`, r.muc_toi_thieu == null ? "" : so(r.muc_toi_thieu),
@@ -200,74 +430,85 @@ async function baoCaoNgay() {
   const phHtml = bang(["Loại phiếu", "Đã duyệt", "Chờ duyệt", "Từ chối"],
     Object.keys(LOAI).filter((k) => dem((p) => p.loai === k)).map((k) => [esc(LOAI[k]), so(dem((p) => p.loai === k && p.trang_thai === "ok")), so(dem((p) => p.loai === k && p.trang_thai === "cho")), so(dem((p) => p.loai === k && p.trang_thai === "tuchoi"))]), [1, 2, 3]);
   const html = khungThu("#0b5d4b", "Báo cáo cuối ngày", `Ngày ${vnNgay(ngay)}`,
-    `<h3 style="font-size:15px;margin:16px 0 6px">1. Doanh thu</h3>${dt}
-<p style="color:#5f6b7a;font-size:13px">Lũy kế tháng ${thang.slice(5)}/${thang.slice(0, 4)}: <b>${tien(thangTong)}</b> (tại quán ${tien(thangQuan)} · app ${tien(thangApp)}) · ${so(thangDon)} đơn · ${(cc.data ?? []).length} ngày đã chốt ca.</p>
-<h3 style="font-size:15px;margin:16px 0 6px">2. Tồn kho cần chú ý (${het.length} hết, ${sap.length} sắp hết)</h3>${tonHtml}
-<h3 style="font-size:15px;margin:16px 0 6px">3. Phiếu kho trong ngày (${phieu.length})</h3>${phieu.length ? phHtml : `<p style="color:#5f6b7a">Không có phiếu nào.</p>`}
-<p style="color:#5f6b7a;font-size:13px;margin-top:14px">File Excel đính kèm có 3 sheet: Doanh thu tháng (có công thức), Tồn kho toàn bộ, Phiếu trong ngày.</p>`, "#doanh-thu");
-  const ql = quanLy(nd);
-  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng`, html,
-    [{ filename: `TucTacTea_BaoCao_${ngay}.xlsx`, content: file }]);
+    `${h3("1. Doanh thu")}${dt}
+${mo(`Lũy kế tháng ${thang.slice(5)}/${thang.slice(0, 4)}: <b>${tien(ct.tong)}</b> (tại quán ${tien(ct.quan)} · app ${tien(ct.app)}) · ${so(ct.don)} đơn · ${caT.length} ngày đã chốt ca.`)}
+${h3("2. Kho trong ngày: nhập, dùng, hủy, trả")}${bangNXT(d.nxt)}
+${h3("3. Nhập hàng trong ngày")}${bangNhap(d.phieu)}
+${h3("4. Tiêu hủy và trả nhà cung cấp")}${bangHuyTra(d.dong, d.H, d.phieu)}
+${h3(`5. Tồn kho cần chú ý (${het.length} hết, ${sap.length} sắp hết)`)}${tonHtml}
+${h3(`6. Hạn sử dụng (${hhd.length} lô cần xử lý)`)}${bangHanDung(d.hd)}
+${h3(`7. Phiếu kho trong ngày (${phieu.length})`)}${phieu.length ? phHtml : `<p style="color:#5f6b7a">Không có phiếu nào.</p>`}
+${mo("File Excel đính kèm: doanh thu tháng, kho trong ngày, tồn kho toàn bộ, hạn sử dụng, phiếu trong ngày (có công thức).")}`, "#doanh-thu");
+  const ql = quanLy(d.nd);
+  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng${hhd.length ? " · " + hhd.length + " lô hết/sắp hết hạn" : ""}`, html,
+    [{ filename: `TucTacTea_BaoCao_${ngay}.xlsx`, content: xlsx(wb) }]);
   const push = await guiPush(ql.map((u) => u.id), {
     title: `Báo cáo ${vnNgay(ngay)}`,
-    body: `${ca ? "Doanh thu " + tien(ca.tong) + " (quán " + tien(ca.tai_quan) + ", app " + tien(ca.app) + ") · " + so(ca.so_don) + " đơn" : "Chưa chốt ca"} · ${het.length} hết, ${sap.length} sắp hết`,
+    body: `${ca ? "Doanh thu " + tien(ca.tong) + " (quán " + tien(ca.tai_quan) + ", app " + tien(ca.app) + ") · " + so(ca.so_don) + " đơn" : "Chưa chốt ca"} · ${het.length} hết, ${sap.length} sắp hết${hhd.length ? ", " + hhd.length + " lô hạn dùng" : ""}`,
     url: APP + "#doanh-thu", tag: "bao-cao-" + ngay,
   });
   return json({ ngay, mail: sent, push });
 }
 
-/* File Excel đính kèm báo cáo: công thức để kế toán đối chiếu, sửa số là tự tính lại. */
-const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const STP: Record<string, string> = { cho: "Chờ duyệt", ok: "Đã duyệt", tuchoi: "Từ chối" };
-const ngayX = (s: string) => new Date(s + "T00:00:00Z");
-const f = (x: string, t: "n" | "s" = "n") => ({ t, f: x });
-function dinhDang(ws: XLSX.WorkSheet, cot: string, tu: number, den: number, z: string) {
-  for (let n = tu; n <= den; n++) for (const c of cot) { const x = ws[c + n]; if (x && (x.t === "n" || x.f)) x.z = z; }
+/* ---------- Báo cáo tháng (ngày 1) và năm (1/1): luôn là kỳ vừa kết thúc ---------- */
+function kyTruoc(loai: "thang" | "nam", hom = homNay()): Ky & { ma: string; nam: number } {
+  const y = Number(hom.slice(0, 4)), m = Number(hom.slice(5, 7));
+  if (loai === "nam") return { ma: `N${y - 1}`, nam: y - 1, ten: `năm ${y - 1}`, tu: `${y - 1}-01-01`, den: `${y - 1}-12-31` };
+  const yy = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1, t = `${yy}-${String(mm).padStart(2, "0")}`;
+  return { ma: `T${t}`, nam: yy, ten: `tháng ${t.slice(5)}/${yy}`, tu: `${t}-01`, den: cuoiThang(yy, mm) };
 }
-function fileExcel(ngay: string, ca: any[], ton: any[], phieu: any[], ten: (id: string) => string): Uint8Array {
+async function baoCaoKy(loai: "thang" | "nam") {
+  const k = kyTruoc(loai);
+  const { error: dup } = await db.from("bao_cao_ky_da_gui").insert({ ky: k.ma });
+  if (dup) return json({ ok: "da gui", ky: k.ma });
+  const [d, tk] = await Promise.all([duLieuKy(k), db.from("ton_kho").select("*").order("nhom").order("ma").then(chk)]);
+  const ngays = cacNgay(k.tu, k.den), ct = tongCa(d.ca);
   const wb = XLSX.utils.book_new();
-  // 1. Doanh thu tháng
-  const R0 = 3, a = R0 + 1, b = R0 + Math.max(ca.length, 1), T = b + 1;
-  const dt: any[][] = [[`Doanh thu Túc Tắc Tea – tháng ${ngay.slice(5, 7)}/${ngay.slice(0, 4)} (tới ${vnNgay(ngay)})`], [],
-    ["Ngày", "Thứ", "Tiền mặt", "Chuyển khoản / QR", "Thẻ", "TỔNG TẠI QUÁN", "GrabFood", "ShopeeFood", "App khác", "TỔNG APP", "TỔNG NGÀY", "Đơn tại quán", "Đơn app", "Tổng đơn", "TB / đơn", "% App", "Số đơn hủy", "Giá trị hủy", "Tỷ lệ hủy", "Người chốt", "Ghi chú"]];
-  if (!ca.length) dt.push(["Chưa có ngày nào chốt ca"]);
-  ca.forEach((r, i) => { const n = a + i; dt.push([ngayX(r.ngay), THU[ngayX(r.ngay).getUTCDay()], Number(r.tien_mat), Number(r.chuyen_khoan), Number(r.tien_the), f(`SUM(C${n}:E${n})`),
-    Number(r.grab), Number(r.shopee), Number(r.app_khac), f(`SUM(G${n}:I${n})`), f(`F${n}+J${n}`), Number(r.so_don_quan), Number(r.so_don_app), f(`L${n}+M${n}`),
-    f(`IF(N${n}>0,K${n}/N${n},0)`), f(`IF(K${n}>0,J${n}/K${n},0)`), Number(r.so_don_huy), Number(r.tien_huy), f(`IF(N${n}+Q${n}>0,Q${n}/(N${n}+Q${n}),0)`), ten(r.nguoi_tao), r.ghi_chu ?? ""]); });
-  const C = "CDEFGHIJKLMN".split("");
-  dt.push(["TỔNG THÁNG", "", ...C.map((c) => f(`SUM(${c}${a}:${c}${b})`)), f(`IF(N${T}>0,K${T}/N${T},0)`), f(`IF(K${T}>0,J${T}/K${T},0)`), f(`SUM(Q${a}:Q${b})`), f(`SUM(R${a}:R${b})`), f(`IF(N${T}+Q${T}>0,Q${T}/(N${T}+Q${T}),0)`)]);
-  dt.push(["TB / NGÀY", "", ...C.map((c) => f(`IFERROR(AVERAGE(${c}${a}:${c}${b}),0)`))]);
-  dt.push(["CAO NHẤT", "", ...C.map((c) => f(`MAX(${c}${a}:${c}${b})`))]);
-  const w1 = XLSX.utils.aoa_to_sheet(dt, { cellDates: true, dateNF: "dd/mm/yyyy" });
-  dinhDang(w1, "CDEFGHIJKOR", a, T + 2, "#,##0"); dinhDang(w1, "PS", a, T, "0.0%");
-  w1["!cols"] = [12, 5, 13, 15, 11, 15, 12, 12, 11, 13, 15, 10, 9, 9, 11, 7, 9, 11, 9, 16, 36].map((w) => ({ wch: w }));
-  XLSX.utils.book_append_sheet(wb, w1, "Doanh thu thang");
-  // 2. Tồn kho
-  const K0 = 3, tk: any[][] = [[`Tồn kho lúc ${vnNgay(ngay)} 22:00 – chỉ tính phiếu đã duyệt`], [],
-    ["Nhóm", "Mã", "Tên hàng", "ĐVT", "SL kiểm kê gần nhất", "Ngày kiểm kê", "Nhập sau kiểm kê", "Xuất + hư hỏng sau kiểm kê", "Tồn", "Mức tối thiểu", "Trạng thái", "Cần nhập thêm"]];
-  ton.forEach((r, i) => { const n = K0 + 1 + i;
-    tk.push([r.nhom, r.ma, r.ten, r.dvt ?? "", Number(r.sl_kiem_ke ?? 0), r.ngay_kiem_ke ? ngayX(r.ngay_kiem_ke) : "", Number(r.nhap_sau_kk), Number(r.xuat_sau_kk), f(`E${n}+G${n}-H${n}`),
-      r.muc_toi_thieu == null ? "" : Number(r.muc_toi_thieu),
-      r.trang_thai === "chua" ? "Chưa nhập" : f(`IF(I${n}<=0,"Hết hàng",IF(AND(J${n}<>"",I${n}<=J${n}),"Sắp hết","Còn hàng"))`, "s"),
-      f(`IF(J${n}="",0,MAX(0,J${n}-I${n}))`)]); });
-  const w2 = XLSX.utils.aoa_to_sheet(tk, { cellDates: true, dateNF: "dd/mm/yyyy" });
-  dinhDang(w2, "EGHIJL", K0 + 1, K0 + ton.length, "#,##0.###");
-  w2["!cols"] = [6, 9, 32, 7, 12, 12, 12, 16, 10, 12, 11, 12].map((w) => ({ wch: w }));
-  w2["!autofilter"] = { ref: `A${K0}:L${K0 + ton.length}` };
-  XLSX.utils.book_append_sheet(wb, w2, "Ton kho");
-  // 3. Phiếu trong ngày (một dòng cho mỗi mặt hàng)
-  const pk: any[][] = [["Số phiếu", "Loại", "Trạng thái", "Người gửi", "Gửi lúc", "Mã", "Tên hàng / Đơn", "SL", "ĐVT", "NCC", "Tiền", "Người duyệt", "Ghi chú"]];
-  for (const p of phieu) {
-    const ds = p.loai === "HD" ? [{ ma: "", ten: "Đơn " + (p.ma_don ?? ""), sl: "", dvt: "" }] : (p.dong ?? []);
-    for (const d of ds) pk.push([p.so, LOAI[p.loai] ?? p.loai, STP[p.trang_thai] ?? p.trang_thai, ten(p.nguoi_gui), new Date(p.gui_luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
-      d.ma ?? "", d.ten ?? "", d.sl === "" || d.sl == null ? "" : Number(d.sl), d.dvt ?? "", p.ncc ?? "", Number(p.tien) || "", p.nguoi_duyet ? ten(p.nguoi_duyet) : "",
-      [d.ghi_chu, p.ghi_chu, p.ghi_chu_duyet && "Duyệt: " + p.ghi_chu_duyet].filter(Boolean).join(" | ")]);
+  const DT = loai === "nam" ? "Doanh thu tung ngay" : "Doanh thu";
+  const s1 = sheetDoanhThu(`Doanh thu Túc Tắc Tea – ${k.ten} (${vnNgay(k.tu)} – ${vnNgay(k.den)}, ${ngays.length} ngày)`, ngays, d.ca, d.ten);
+  let theoThang = "";
+  if (loai === "nam") {
+    XLSX.utils.book_append_sheet(wb, sheetTheoThang(k.nam, DT, s1.a, s1.b), "Doanh thu theo thang");
+    const rows: string[][] = [];
+    for (let m = 1; m <= 12; m++) {
+      const t = `${k.nam}-${String(m).padStart(2, "0")}`, c = tongCa(d.ca.filter((r) => r.ngay.startsWith(t)));
+      rows.push([`Tháng ${m}`, tien(c.quan), tien(c.app), `<b>${tien(c.tong)}</b>`, so(c.don)]);
+    }
+    rows.push(["<b>Cả năm</b>", `<b>${tien(ct.quan)}</b>`, `<b>${tien(ct.app)}</b>`, `<b>${tien(ct.tong)}</b>`, `<b>${so(ct.don)}</b>`]);
+    theoThang = h3("Doanh thu theo tháng") + bang(["Tháng", "Tại quán", "App", "Tổng", "Đơn"], rows, [1, 2, 3, 4]);
   }
-  if (pk.length === 1) pk.push(["Không có phiếu nào trong ngày"]);
-  const w3 = XLSX.utils.aoa_to_sheet(pk);
-  w3["!cols"] = [16, 16, 11, 16, 18, 9, 30, 8, 7, 14, 12, 16, 40].map((w) => ({ wch: w }));
-  XLSX.utils.book_append_sheet(wb, w3, "Phieu trong ngay");
-  return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+  XLSX.utils.book_append_sheet(wb, s1.ws, DT);
+  XLSX.utils.book_append_sheet(wb, sheetNXT(`Nhập - xuất - tồn ${k.ten} (${vnNgay(k.tu)} – ${vnNgay(k.den)})`, d.nxt), "Nhap xuat ton");
+  if (loai === "nam") {
+    const thang: any[] = [];
+    for (let m = 1; m <= 12; m++) {
+      const t = `${k.nam}-${String(m).padStart(2, "0")}`;
+      const r = chk(await db.rpc("nxt", { p_tu: t + "-01", p_den: cuoiThang(k.nam, m) })) as any[];
+      thang.push(...r.filter(coPS).map((x) => ({ ...x, thang: `${String(m).padStart(2, "0")}/${k.nam}` })));
+    }
+    XLSX.utils.book_append_sheet(wb, sheetNXT(`Kho theo từng tháng – năm ${k.nam} (chỉ mặt hàng có phát sinh)`, thang, "1"), "Kho theo thang");
+  }
+  XLSX.utils.book_append_sheet(wb, sheetTienNhap(d.phieu), "Tien nhap hang");
+  XLSX.utils.book_append_sheet(wb, sheetDong(d.dong, d.phieu, d.H, d.ten), "Chi tiet nhap-dung-huy-tra");
+  XLSX.utils.book_append_sheet(wb, sheetTon(homNay(), tk as any[]), "Ton kho hien tai");
+  XLSX.utils.book_append_sheet(wb, sheetHanDung(d.hd), "Han dung");
+
+  const ps = d.nxt.filter(coPS), T = (k2: string) => ps.reduce((s, r) => s + (Number(r[k2]) ? 1 : 0), 0);
+  const tienNhap = d.phieu.filter((p) => p.loai === "NH" && p.trang_thai === "ok").reduce((s, p) => s + (Number(p.tien) || 0), 0);
+  const html = khungThu("#0b5d4b", loai === "nam" ? "Báo cáo năm" : "Báo cáo tháng", `Tổng kết ${k.ten}`,
+    `${mo(`Từ ${vnNgay(k.tu)} đến ${vnNgay(k.den)} · ${ngays.length} ngày · ${d.ca.length} ngày đã chốt ca.`)}
+${h3("1. Doanh thu")}${bangDoanhThu(d.ca, ngays.length)}${theoThang}
+${h3("2. Nhập hàng")}${bangNhap(d.phieu)}
+${h3("3. Nhập - xuất - tồn")}${mo(`${ps.length} mặt hàng có phát sinh: ${T("nhap")} có nhập, ${T("dung")} có dùng, ${T("huy")} có hủy, ${T("tra")} có trả NCC.`)}${bangNXT(d.nxt)}
+${h3("4. Tiêu hủy và trả nhà cung cấp")}${bangHuyTra(d.dong, d.H, d.phieu)}
+${h3("5. Hạn sử dụng hiện tại")}${bangHanDung(d.hd)}
+${mo("File Excel đính kèm có đủ chi tiết và công thức: doanh thu từng ngày" + (loai === "nam" ? ", doanh thu theo tháng, kho theo từng tháng" : "") + ", nhập-xuất-tồn, tiền nhập theo NCC, chi tiết từng dòng nhập/dùng/hủy/trả, tồn kho, hạn dùng.")}`, "#doanh-thu");
+  const ql = quanLy(d.nd);
+  const ten = loai === "nam" ? "Báo cáo năm" : "Báo cáo tháng";
+  const sent = await guiMail(ql.map((u) => u.email!), `${ten} ${k.ten.replace(/^(tháng|năm) /, "")}: doanh thu ${tien(ct.tong)} · ${so(ct.don)} đơn · nhập hàng ${tien(tienNhap)}`, html,
+    [{ filename: `TucTacTea_${loai === "nam" ? "BaoCaoNam_" + k.nam : "BaoCaoThang_" + k.tu.slice(0, 7)}.xlsx`, content: xlsx(wb) }]);
+  const push = await guiPush(ql.map((u) => u.id), { title: `${ten} ${k.ten.replace(/^(tháng|năm) /, "")}`, body: `Doanh thu ${tien(ct.tong)} (quán ${tien(ct.quan)}, app ${tien(ct.app)}) · ${so(ct.don)} đơn`, url: APP + "#doanh-thu", tag: "bao-cao-" + k.ma });
+  return json({ ky: k.ma, tu: k.tu, den: k.den, ngay: ngays.length, mail: sent, push });
 }
 
 Deno.serve(async (req) => {
@@ -276,6 +517,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     if (b.khoa) return json({ khoa: (await khoaPush()).cong });
     if (b.bao_cao === "ngay") return await baoCaoNgay();
+    if (b.bao_cao === "thang" || b.bao_cao === "nam") return await baoCaoKy(b.bao_cao);
     if (typeof b.id === "string") return await xuLyPhieu(b.id);
     return json({ loi: "body khong hop le" }, 400);
   } catch (e) {

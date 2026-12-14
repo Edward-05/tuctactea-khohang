@@ -84,3 +84,10 @@ Chạy `supabase/007_doanh_thu_kenh.sql` (chạy lại nhiều lần vẫn an to
 - **Bán tại quán**: `tien_mat`, `chuyen_khoan`, `tien_the`, `so_don_quan` → cột tự tính `tai_quan`.
 - **App giao đồ ăn**: `grab`, `shopee`, `app_khac`, `so_don_app` → cột tự tính `app`.
 - `tong = tai_quan + app`, `so_don = so_don_quan + so_don_app` (tự tính). Cột `khac` cũ được dồn vào `app_khac`.
+
+### 008 – Báo cáo kho theo kỳ, hạn sử dụng, trả hàng NCC
+Chạy `supabase/008_kho_ky.sql` (chạy lại nhiều lần vẫn an toàn), rồi deploy lại function `thong-bao`.
+- Loại phiếu mới **TR – Trả hàng NCC** (trừ tồn, bắt buộc ghi lý do).
+- Phiếu nhập ghi **hạn sử dụng** từng dòng (`dong[].hsd`). View `han_dung`: còn lại theo lô (nhập trước dùng trước), báo sắp hết hạn khi ≤ 3 ngày.
+- `nxt(tu, den)`: nhập - xuất - tồn của kỳ bất kỳ. Tồn cuối = Tồn đầu + Nhập − Dùng − Hủy − Trả + Chênh kiểm kê.
+- Lịch gửi (giờ Việt Nam): 22:00 mỗi ngày; **7:00 ngày 1** báo cáo trọn tháng trước (đúng 28/29/30/31 ngày); **7:00 ngày 1/1** báo cáo trọn năm trước. Mỗi kỳ chỉ gửi 1 lần (`bao_cao_ky_da_gui`).
