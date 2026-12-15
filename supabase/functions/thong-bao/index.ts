@@ -16,7 +16,7 @@ const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", K
 const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86", TR: "#a1527a" };
 const NOI_BO = "@tuctactea.app";
 const CC = (Deno.env.get("BAO_CAO_CC") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-const APP = Deno.env.get("APP_URL") ?? "https://edward-05.github.io/tuctactea-khohang/";
+const APP = Deno.env.get("APP_URL") ?? "https://khohangtuctactea.feastack.com/";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info" };
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
