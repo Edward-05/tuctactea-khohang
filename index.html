@@ -251,6 +251,50 @@ details.imp{margin:0 0 6px}details.imp .impb{padding:10px 14px 14px}
 .impp{border:1px solid var(--line);border-left:4px solid var(--nh);margin-top:10px}.impp .hd{padding:8px 12px;background:var(--soft);font-weight:600}
 .impp td.bad{color:var(--no);font-weight:600}.impp td.okk{color:var(--ok);font-weight:600}
 code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:0 4px;border-radius:3px}
+
+/* ---------- cân đối bố cục (2026-12-15) ---------- */
+main.wrap{padding-top:22px;padding-bottom:60px}
+#loai.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;width:100%;overflow:visible}
+#loai.seg button{border:1px solid #c5ccd4;border-radius:4px;justify-content:flex-start;text-align:left;min-height:46px;padding:8px 12px}
+#loai.seg button[aria-pressed=true]{border-color:var(--c)}
+@media(min-width:1100px){.cols>div>h2.sec:first-child,.side>h2.sec:first-child{margin-top:0}}
+#ccWrap>h2.sec:first-child{margin-top:0}
+.kenh2{display:grid;gap:0 16px}
+#dt{font-size:13px}#dt th,#dt td{padding:7px 6px;white-space:nowrap}#dt th{white-space:normal;vertical-align:bottom}#dt td:last-child{white-space:normal;min-width:90px}
+.tkcols{margin-top:6px}
+@media(min-width:1100px){
+  #gui.on{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 36px;align-items:start}
+  #gui .form{max-width:none}
+  #gui .side{border-left:1px solid var(--line);padding-left:24px;min-height:300px}
+  #gui .side .card .hd{padding:8px 12px}
+  .dtcols{grid-template-columns:minmax(0,1fr) 380px;gap:0 36px}
+  .dtcols .side{border-left:1px solid var(--line);padding-left:24px;align-self:stretch}
+  .kenh2{grid-template-columns:1fr 1fr}
+  .kenh2 .grid{grid-template-columns:1fr 1fr}
+  #ccWrap{max-width:none}
+  #ccWrap>.grid:first-of-type{grid-template-columns:1fr 1fr}
+  .tkcols{gap:0 48px}
+}
+@media(min-width:761px) and (max-width:1199px){#gui .form{max-width:none}nav a{padding:12px 10px}}
+@media(max-width:760px){
+  main.wrap{padding:12px 12px 24px}
+  .note{font-size:13px;padding:8px 12px;line-height:1.45}
+  #loai.seg{grid-template-columns:1fr 1fr}
+  #loai.seg button{min-height:48px}
+  .sendrow{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));z-index:4;background:#fff;margin:14px -12px 0;padding:10px 12px;border-top:1px solid var(--line);box-shadow:0 -4px 10px rgba(20,30,40,.05)}
+  .sendrow #sendMsg:empty{display:none}
+  .filters>div:has(.inbtn){grid-column:1/-1}
+  table#tk td:nth-child(6){display:flex!important;align-items:center;gap:8px;grid-column:1/-1}
+  table#tk td:nth-child(6)::before{content:"Mức tối thiểu"!important;display:inline!important;float:none!important;margin:0!important;width:auto!important;font-size:13px;color:var(--mut)}
+  table.cardtbl#tk .minIn{width:120px;flex:0 0 120px}
+  table#dt td:nth-child(n)::before{display:block!important;font-size:12px}
+  table#dt td{white-space:nowrap!important}
+  table#dt td:nth-child(16){white-space:normal!important}
+  .tkcols{grid-template-columns:1fr}
+  #ccWrap .grid{grid-template-columns:1fr 1fr;gap:0 10px}#ccWrap>.grid:first-of-type{grid-template-columns:1fr}
+  fieldset.kenh{padding:2px 10px 10px}
+  .tkcols>div+div{margin-top:8px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -325,10 +369,12 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
       </div>
       <label for="ghiChu" id="lGhi">Ghi chú</label>
       <textarea id="ghiChu" rows="3"></textarea>
-      <div class="row"><button class="pri" id="send">Gửi phiếu</button><span class="meta" id="sendMsg"></span></div>
+      <div class="row sendrow"><button class="pri" id="send">Gửi phiếu</button><span class="meta" id="sendMsg"></span></div>
     </div>
-    <h2 class="sec">Phiếu của tôi</h2>
-    <div class="cards" id="mine"></div>
+    <aside class="side">
+      <h2 class="sec">Phiếu của tôi</h2>
+      <div class="cards" id="mine"></div>
+    </aside>
   </section>
 
   <section id="ton-kho">
@@ -360,13 +406,14 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
   <section id="doanh-thu">
     <h2 class="sec" style="margin-top:0">Hôm nay <span class="meta" id="hnNgay"></span></h2>
     <div class="kpi" id="hnKpi"></div>
-    <div class="cols">
+    <div class="cols dtcols">
       <div class="form" id="ccWrap">
         <h2 class="sec">Chốt ca cuối ngày</h2>
         <p class="meta" id="ccNote" style="margin:0">Nhập số tiền thu được khi đóng cửa. Báo cáo cuối ngày gửi lúc 22:00 sẽ lấy số này.</p>
         <div class="grid">
           <div><label for="ccNgay">Ngày</label><input type="date" id="ccNgay"></div>
         </div>
+        <div class="kenh2">
         <fieldset class="kenh q"><legend>Bán tại quán</legend>
           <div class="grid">
             <div><label for="ccTm">Tiền mặt (₫)</label><input id="ccTm" inputmode="numeric" placeholder="0" class="m"></div>
@@ -380,11 +427,12 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
           <div class="grid">
             <div><label for="ccGrab">GrabFood (₫)</label><input id="ccGrab" inputmode="numeric" placeholder="0" class="m"></div>
             <div><label for="ccShopee">ShopeeFood (₫)</label><input id="ccShopee" inputmode="numeric" placeholder="0" class="m"></div>
-            <div><label for="ccAppK">App khác: Be, Xanh SM… (₫)</label><input id="ccAppK" inputmode="numeric" placeholder="0" class="m"></div>
+            <div><label for="ccAppK">App khác (₫)</label><input id="ccAppK" inputmode="numeric" placeholder="Be, Xanh SM… 0" class="m"></div>
             <div><label for="ccDonA">Số đơn qua app</label><input id="ccDonA" inputmode="numeric" placeholder="0"></div>
           </div>
           <div class="sub"><span>Tổng app</span><b id="ccAP">0 ₫</b></div>
         </fieldset>
+        </div>
         <div class="grid">
           <div><label for="ccHuy">Số đơn hủy</label><input id="ccHuy" inputmode="numeric" placeholder="0"></div>
           <div><label for="ccTienHuy">Giá trị đơn hủy (₫)</label><input id="ccTienHuy" inputmode="numeric" placeholder="0" class="m"></div>
@@ -393,13 +441,13 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
         <div class="total"><span>Tổng doanh thu trong ngày</span><b id="ccTong">0 ₫</b></div>
         <div class="row"><button class="pri" id="ccSave">Lưu chốt ca</button><span class="meta" id="ccMsg"></span></div>
       </div>
-      <div>
+      <div class="side">
         <h2 class="sec">Tồn kho cần chú ý</h2>
         <div class="scroll tbl"><table id="hnTon"><thead><tr><th>Hàng</th><th class="n">Tồn</th><th>Trạng thái</th></tr></thead><tbody></tbody></table></div>
         <p class="meta" style="margin-top:6px"><a href="#ton-kho">Xem toàn bộ tồn kho</a></p>
       </div>
     </div>
-    <h2 class="sec">Theo dõi doanh thu theo ngày</h2>
+    <h2 class="sec">Theo dõi doanh thu theo ngày <span class="meta">đơn vị: đồng (₫)</span></h2>
     <div class="filters">
       <div><label for="dtM">Tháng</label><input type="month" id="dtM"></div>
       <div><button id="dtXls" class="pri" style="width:100%">Xuất Excel doanh thu</button></div>
@@ -428,7 +476,7 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
   <section id="danh-muc">
     <div class="filters"><div><label for="dQ">Tìm hàng</label><div class="inbtn"><input id="dQ" placeholder="mã, tên hoặc mã vạch"><button type="button" id="dScan" class="scanbtn" aria-label="Quét mã vạch để tìm"></button></div></div></div>
     <div id="groups"></div>
-    <div id="adminItem" hidden class="form">
+    <div id="adminItem" hidden>
       <h2 class="sec">Thêm / sửa mặt hàng</h2>
       <div class="grid">
         <div><label for="iMa">Mã hàng</label><input id="iMa" placeholder="vd NL024"></div>
@@ -448,6 +496,8 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
 
   <section id="tai-khoan">
     <p class="note">Thêm email để đăng nhập bằng mã 6 số và tự lấy lại mật khẩu khi quên. Tên đăng nhập vẫn dùng được như cũ.</p>
+    <div class="cols tkcols"><div>
+    <h2 class="sec">Đăng nhập và email</h2>
     <div class="acc">
       <div><label>Tên đăng nhập</label><p class="val" id="accTdn">–</p></div>
       <div><label>Email</label><p class="val" id="accEmail">–</p></div>
@@ -457,6 +507,7 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
       <div id="wEmMa" hidden><label for="emMa">Mã 6 số vừa gửi tới email mới</label><input id="emMa" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></div>
       <div class="row"><button class="pri" id="emBtn">Gửi mã xác nhận</button><span class="meta" id="emMsg"></span></div>
     </form>
+    </div><div>
     <h2 class="sec">Thông báo trên thiết bị này</h2>
     <p class="meta" id="pushInfo" style="margin:0 0 8px"></p>
     <div class="row" style="margin-top:0"><button class="pri" id="pushOn">Bật thông báo</button><button id="pushOff" hidden>Tắt thông báo trên máy này</button></div>
@@ -465,6 +516,7 @@ code{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:
       <label for="pwNew">Mật khẩu mới</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required>
       <div class="row"><button class="pri">Đổi mật khẩu</button><span class="meta" id="pwMsg"></span></div>
     </form>
+    </div></div>
   </section>
 
   <section id="nhat-ky">
@@ -949,11 +1001,12 @@ function renderCa(){if(!role||role==="moi")return;const rows=caThang(),S=k=>rows
   const tong=S("tong"),tq=S("tai_quan"),ap=S("app"),don=S("so_don"),max=Math.max(1,...rows.map(r=>Number(r.tong)));
   kpi("dtKpi",[[fmtM(tong),"Tổng doanh thu tháng","money"],[fmtM(tq),"Tại quán · "+pct(tq,tong),"q"],[fmtM(ap),"App giao đồ ăn · "+pct(ap,tong),"a"],
     [don.toLocaleString("vi-VN"),`Số đơn (quán ${S("so_don_quan")} · app ${S("so_don_app")})`],[tbDon(tong,don),"Trung bình / đơn"],[rows.length?fmtM(Math.round(tong/rows.length)):"–","TB / ngày ("+rows.length+" ngày)"],[S("so_don_huy")+" · "+fmtM(S("tien_huy")),"Đơn hủy",S("so_don_huy")?"bad":""]]);
-  const M=v=>`<td class="n">${fmtM(v)}</td>`,t=$("dt");
-  t.tBodies[0].innerHTML=rows.length?[...rows].reverse().map(r=>`<tr class="click${r.ngay===$("ccNgay").value?" sel":""}" data-ngay="${r.ngay}"><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td>${M(r.tien_mat)}${M(r.chuyen_khoan)}${M(r.tien_the)}<td class="n tq">${fmtM(r.tai_quan)}</td>${M(r.grab)}${M(r.shopee)}${M(r.app_khac)}<td class="n ta">${fmtM(r.app)}</td>
-    <td class="n"><b>${fmtM(r.tong)}</b><div class="bar2"><i style="width:${Math.round(100*r.tong/max)}%"></i></div></td><td class="n">${r.so_don_quan}</td><td class="n">${r.so_don_app}</td><td class="n">${tbDon(r.tong,r.so_don)}</td>
-    <td class="n">${r.so_don_huy?`<span style="color:var(--no)">${r.so_don_huy} · ${fmtM(r.tien_huy)}</span>`:"0"}</td><td>${esc(nm(r.nguoi_tao))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join(""):`<tr><td colspan="16" class="empty">Tháng này chưa có ngày nào chốt ca.</td></tr>`;
-  t.tFoot.innerHTML=rows.length?`<tr><td>Cộng ${rows.length} ngày</td>${M(S("tien_mat"))}${M(S("chuyen_khoan"))}${M(S("tien_the"))}<td class="n tq">${fmtM(tq)}</td>${M(S("grab"))}${M(S("shopee"))}${M(S("app_khac"))}<td class="n ta">${fmtM(ap)}</td><td class="n">${fmtM(tong)}</td><td class="n">${S("so_don_quan")}</td><td class="n">${S("so_don_app")}</td><td class="n">${tbDon(tong,don)}</td><td class="n">${S("so_don_huy")} · ${fmtM(S("tien_huy"))}</td><td></td><td></td></tr>`:""}
+  const fN=n=>Number(n||0).toLocaleString("vi-VN"),tbN=(t,d)=>d?fN(Math.round(t/d)):"–";
+  const M=v=>`<td class="n">${fN(v)}</td>`,t=$("dt");
+  t.tBodies[0].innerHTML=rows.length?[...rows].reverse().map(r=>`<tr class="click${r.ngay===$("ccNgay").value?" sel":""}" data-ngay="${r.ngay}"><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td>${M(r.tien_mat)}${M(r.chuyen_khoan)}${M(r.tien_the)}<td class="n tq">${fN(r.tai_quan)}</td>${M(r.grab)}${M(r.shopee)}${M(r.app_khac)}<td class="n ta">${fN(r.app)}</td>
+    <td class="n"><b>${fN(r.tong)}</b><div class="bar2"><i style="width:${Math.round(100*r.tong/max)}%"></i></div></td><td class="n">${r.so_don_quan}</td><td class="n">${r.so_don_app}</td><td class="n">${tbN(r.tong,r.so_don)}</td>
+    <td class="n">${r.so_don_huy?`<span style="color:var(--no)">${r.so_don_huy} · ${fN(r.tien_huy)}</span>`:"0"}</td><td>${esc(nm(r.nguoi_tao))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join(""):`<tr><td colspan="16" class="empty">Tháng này chưa có ngày nào chốt ca.</td></tr>`;
+  t.tFoot.innerHTML=rows.length?`<tr><td>Cộng ${rows.length} ngày</td>${M(S("tien_mat"))}${M(S("chuyen_khoan"))}${M(S("tien_the"))}<td class="n tq">${fN(tq)}</td>${M(S("grab"))}${M(S("shopee"))}${M(S("app_khac"))}<td class="n ta">${fN(ap)}</td><td class="n">${fN(tong)}</td><td class="n">${S("so_don_quan")}</td><td class="n">${S("so_don_app")}</td><td class="n">${tbN(tong,don)}</td><td class="n">${S("so_don_huy")} · ${fN(S("tien_huy"))}</td><td></td><td></td></tr>`:""}
 $("dtM").addEventListener("input",renderCa);
 $("dt").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ngay]");if(!tr)return;$("ccNgay").value=tr.dataset.ngay;fillCa();renderCa();$("ccWrap").scrollIntoView({behavior:"smooth",block:"start"})});
 function renderHomNay(){if(!role||role==="moi")return;const d=today(),r=ca.find(x=>x.ngay===d);
