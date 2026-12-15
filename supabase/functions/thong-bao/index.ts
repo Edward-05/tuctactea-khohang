@@ -12,8 +12,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import * as XLSX from "npm:xlsx@0.18.5";
 
-const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", TR: "Trả hàng NCC", KH: "Khác" };
-const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86", TR: "#a1527a" };
+const LOAI: Record<string, string> = { NH: "Nhập hàng", XD: "Xuất dùng", KK: "Kiểm kê", HH: "Hư hỏng / hủy hàng", HD: "Hủy đơn POS", TR: "Trả hàng NCC", DH: "Đặt hàng (order)", KH: "Khác" };
+const MAU: Record<string, string> = { NH: "#1d6fd6", KK: "#7a3db8", HH: "#e0701b", HD: "#d32f2f", KH: "#6b7480", XD: "#0e7c86", TR: "#a1527a", DH: "#6d4c41" };
 const NOI_BO = "@tuctactea.app";
 const CC = (Deno.env.get("BAO_CAO_CC") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 const APP = Deno.env.get("APP_URL") ?? "https://khohangtuctactea.feastack.com/";
@@ -33,9 +33,9 @@ const homNay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10
 const vnNgay = (s: string) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "";
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-type ND = { id: string; ten: string | null; ten_dang_nhap: string | null; email: string | null; vai_tro: string };
+type ND = { id: string; ten: string | null; ten_dang_nhap: string | null; email: string | null; vai_tro: string; quyen?: string[] | null };
 async function nguoiDung(): Promise<ND[]> {
-  const { data, error } = await db.from("nguoi_dung").select("id,ten,ten_dang_nhap,email,vai_tro");
+  const { data, error } = await db.from("nguoi_dung").select("id,ten,ten_dang_nhap,email,vai_tro,quyen");
   if (error) throw error;
   return data ?? [];
 }
@@ -124,7 +124,9 @@ async function xuLyPhieu(id: string) {
 
   const kq: Record<string, unknown> = {};
   if (suKien === "moi") {
-    const nhan = quanLy(nd).filter((u) => u.id !== p.nguoi_gui);
+    // Người duyệt: chủ, quản lý; trưởng ca có quyền duyệt (trừ phiếu hủy đơn POS)
+    const nhan = nd.filter((u) => u.id !== p.nguoi_gui && (["chu", "quan_ly"].includes(u.vai_tro) ||
+      (p.loai !== "HD" && u.vai_tro === "truong_ca" && (u.quyen ?? []).includes("duyet"))));
     const gap = p.loai === "HD" ? "[Cần duyệt gấp] " : "";
     const subject = `${gap}${LOAI[p.loai] ?? p.loai} ${p.so} chờ duyệt – ${ten(p.nguoi_gui)}`;
     kq.mail = await guiMail(nhan.map((u) => u.email!), subject,

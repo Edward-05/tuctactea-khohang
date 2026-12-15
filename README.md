@@ -97,3 +97,17 @@ Chạy `supabase/009_ma_vach.sql`. Cột `hang.ma_vach text[]` (một mã chỉ 
 - Quét bằng camera: `vendor/html5-qrcode.min.js` (html5-qrcode 2.3.9, Apache-2.0). Cần HTTPS (GitHub Pages có sẵn) và cho phép camera.
 - Máy quét cầm tay (USB/Bluetooth, chế độ bàn phím) dùng được ở ô "Gõ mã hoặc tên hàng" và ô gõ mã trong cửa sổ quét.
 - Gửi phiếu → "Nhập phiếu từ file Excel": tự nhận cột theo tên (có/không dấu), gom dòng theo Ngày + NCC + Số chứng từ thành từng phiếu, dòng lỗi bị bỏ qua, phiếu vẫn chờ duyệt.
+
+## 010 – Phân quyền: chủ, quản lý, trưởng ca, nhân viên
+
+Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Function `tai-khoan`
+(`supabase/functions/tai-khoan/index.ts`, **Verify JWT tắt**: hàm tự kiểm người gọi).
+
+- Vai trò mới **Trưởng ca**. Mỗi trưởng ca / nhân viên có danh sách quyền tick riêng (`nguoi_dung.quyen`):
+  gửi từng loại phiếu (NH, KK, XD, DH, HH, TR, HD, KH), `chot_ca`, `xem_dt`, `duyet`.
+- **Quản lý** làm mọi việc như chủ nhưng không xóa được gì (phiếu, mặt hàng, chốt ca, tài khoản),
+  và chỉ cấp quyền cho trưởng ca / nhân viên / chỉ xem.
+- Phiếu **Hủy đơn POS** chỉ chủ hoặc quản lý duyệt. Trưởng ca có quyền `duyet` duyệt các phiếu còn lại.
+- Loại phiếu mới **DH – Đặt hàng (order)**: ghi hàng cần đặt nhà cung cấp, không làm đổi tồn kho.
+- Tab Nhân sự: chủ / quản lý tạo tài khoản (tên đăng nhập + mật khẩu ban đầu), đổi vai trò, tick quyền,
+  đặt lại mật khẩu. Khóa tài khoản = chọn vai trò "Chờ cấp quyền / đã khóa".
