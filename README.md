@@ -91,3 +91,9 @@ Chạy `supabase/008_kho_ky.sql` (chạy lại nhiều lần vẫn an toàn), r�
 - Phiếu nhập ghi **hạn sử dụng** từng dòng (`dong[].hsd`). View `han_dung`: còn lại theo lô (nhập trước dùng trước), báo sắp hết hạn khi ≤ 3 ngày.
 - `nxt(tu, den)`: nhập - xuất - tồn của kỳ bất kỳ. Tồn cuối = Tồn đầu + Nhập − Dùng − Hủy − Trả + Chênh kiểm kê.
 - Lịch gửi (giờ Việt Nam): 22:00 mỗi ngày; **7:00 ngày 1** báo cáo trọn tháng trước (đúng 28/29/30/31 ngày); **7:00 ngày 1/1** báo cáo trọn năm trước. Mỗi kỳ chỉ gửi 1 lần (`bao_cao_ky_da_gui`).
+
+### 009 – Mã vạch + nhập phiếu từ Excel
+Chạy `supabase/009_ma_vach.sql`. Cột `hang.ma_vach text[]` (một mã chỉ thuộc một mặt hàng, kiểm tra bằng trigger).
+- Quét bằng camera: `vendor/html5-qrcode.min.js` (html5-qrcode 2.3.9, Apache-2.0). Cần HTTPS (GitHub Pages có sẵn) và cho phép camera.
+- Máy quét cầm tay (USB/Bluetooth, chế độ bàn phím) dùng được ở ô "Gõ mã hoặc tên hàng" và ô gõ mã trong cửa sổ quét.
+- Gửi phiếu → "Nhập phiếu từ file Excel": tự nhận cột theo tên (có/không dấu), gom dòng theo Ngày + NCC + Số chứng từ thành từng phiếu, dòng lỗi bị bỏ qua, phiếu vẫn chờ duyệt.
