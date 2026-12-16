@@ -111,3 +111,9 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Loại phiếu mới **DH – Đặt hàng (order)**: ghi hàng cần đặt nhà cung cấp, không làm đổi tồn kho.
 - Tab Nhân sự: chủ / quản lý tạo tài khoản (tên đăng nhập + mật khẩu ban đầu), đổi vai trò, tick quyền,
   đặt lại mật khẩu. Khóa tài khoản = chọn vai trò "Chờ cấp quyền / đã khóa".
+
+### 011_cong_thuc.sql: món, công thức, số ly bán, hộp đã khui
+- `hang` thêm `dv_dung` (đơn vị khi pha), `quy_doi` (1 đơn vị kho = ? đơn vị pha), `dung_sau_khui` (số ngày dùng sau khi khui).
+- Bảng `mon`, `cong_thuc` (lượng cho 1 ly, theo đơn vị pha), `ban_mon` (số ly bán theo ngày, nhập khi chốt ca), `hop_khui` (hộp đang mở, hạn sau khui, số còn lại đo được).
+- `kho_dong` cộng thêm dòng `BAN` = số ly × công thức, nên `ton_kho`, `nxt` tự trừ kho theo ly bán. Nên nhập số ly trước khi kiểm kê.
+- App: tab Kho có các mục Hàng trong kho, Hộp đang mở, Hạn sử dụng, Nhập hàng theo tháng/năm, Hàng vào - ra. Tab Hàng và món có Món bán và công thức.
