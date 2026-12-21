@@ -117,3 +117,9 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Bảng `mon`, `cong_thuc` (lượng cho 1 ly, theo đơn vị pha), `ban_mon` (số ly bán theo ngày, nhập khi chốt ca), `hop_khui` (hộp đang mở, hạn sau khui, số còn lại đo được).
 - `kho_dong` cộng thêm dòng `BAN` = số ly × công thức, nên `ton_kho`, `nxt` tự trừ kho theo ly bán. Nên nhập số ly trước khi kiểm kê.
 - App: tab Kho có các mục Hàng trong kho, Hộp đang mở, Hạn sử dụng, Nhập hàng theo tháng/năm, Hàng vào - ra. Tab Hàng và món có Món bán và công thức.
+
+### 012_thu_chi.sql: lời lỗ từng món, công nợ nhà cung cấp, thu chi, đặt hàng 1 chạm
+- Phiếu Nhập hàng ghi giá từng dòng (`dong[].don_gia`), số đã trả ngay (`phieu.da_tra`) và hạn trả (`phieu.han_tra`). `hang.gia_nhap` là giá tham khảo khi chưa có phiếu ghi giá.
+- Bảng `thu_chi`: khoản thu, chi ngoài bán hàng. Trả tiền nhà cung cấp là khoản chi `nhom = 'tra_ncc'` có tên `ncc`.
+- Tab Thu chi, lời lỗ: giá vốn và lời từng ly, công nợ từng nhà cung cấp (tiền trả sau trừ vào phiếu cũ nhất), lời ước tính theo tháng.
+- Kho → Cần đặt hàng: tự lên danh sách hàng hết hoặc dưới mức báo, chia theo nhà cung cấp gần nhất; một chạm tạo phiếu Đặt hàng, xuất Excel hoặc chép tin nhắn Zalo.
