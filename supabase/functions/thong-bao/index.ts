@@ -2,7 +2,7 @@
 // Ba cách gọi (tắt "Verify JWT"; nội dung luôn đọc lại từ CSDL nên body giả mạo không đổi được thư):
 //   {"id": "<phieu id>"}     trigger 003 gọi khi có phiếu mới / phiếu được duyệt hoặc từ chối.
 //                             Phiếu được duyệt mà làm hàng hết / sắp hết → cảnh báo tồn kho.
-//   {"bao_cao": "ngay"}       pg_cron gọi lúc 22:00 (006). Mỗi ngày gửi tối đa 1 lần.
+//   {"bao_cao": "ngay"}       pg_cron gọi theo giờ cài trong app (017, mặc định 22:00). Mỗi ngày gửi tối đa 1 lần.
 //   {"bao_cao": "thang"}      pg_cron gọi 7:00 ngày 1 (008): báo cáo trọn tháng trước, đúng số ngày theo lịch.
 //   {"bao_cao": "nam"}        pg_cron gọi 7:00 ngày 1/1 (008): báo cáo trọn năm trước. Mỗi kỳ gửi 1 lần.
 //   {"khoa": 1}               app lấy khóa công khai để bật thông báo đẩy (tự tạo khóa lần đầu).

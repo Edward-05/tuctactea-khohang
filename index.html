@@ -434,6 +434,7 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
 @media(min-width:1100px){.nscols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 36px}}
 @media(min-width:1100px){.dtcols.mot{grid-template-columns:1fr}.dtcols.mot .side{border-left:0;padding-left:0}}
 @media(max-width:760px){.nd .hd select{flex:1 1 100%}.qbox .qg{grid-template-columns:1fr 1fr}.qbox label.q{font-size:14px;padding:7px 0}table.vt{font-size:12px}table.vt td,table.vt th{white-space:normal!important;padding:6px 5px}table.vt td:first-child{width:38%}}
+.bchk{display:flex;align-items:center;gap:10px}.bchk input{width:20px;height:20px;min-height:0;flex:0 0 auto}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -627,7 +628,7 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
     <div class="cols dtcols" id="dtCols">
       <div class="form" id="ccWrap">
         <h2 class="sec">Chốt ca cuối ngày</h2>
-        <p class="meta" id="ccNote" style="margin:0">Nhập số tiền thu được khi đóng cửa. Báo cáo cuối ngày gửi lúc 22:00 sẽ lấy số này.</p>
+        <p class="meta" id="ccNote" style="margin:0">Nhập số tiền thu được khi đóng cửa. Báo cáo cuối ngày gửi lúc <span id="ccGio">22:00</span> sẽ lấy số này.</p>
         <div class="grid">
           <div><label for="ccNgay">Ngày</label><input type="date" id="ccNgay"></div>
         </div>
@@ -898,6 +899,18 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
     <h2 class="sec">Thông báo trên thiết bị này</h2>
     <p class="meta" id="pushInfo" style="margin:0 0 8px"></p>
     <div class="row" style="margin-top:0"><button class="pri" id="pushOn">Bật thông báo</button><button id="pushOff" hidden>Tắt thông báo trên máy này</button></div>
+    <div id="bcBox" hidden>
+    <h2 class="sec">Giờ gửi báo cáo</h2>
+    <form id="bcForm">
+      <label class="bchk"><input type="checkbox" id="bcNgay"><span>Báo cáo cuối ngày</span></label>
+      <label for="bcGioNgay">Gửi lúc (nên sau giờ đóng cửa và chốt ca)</label><select id="bcGioNgay"></select>
+      <label class="bchk"><input type="checkbox" id="bcThang"><span>Báo cáo tháng (ngày 1 hằng tháng)</span></label>
+      <label class="bchk"><input type="checkbox" id="bcNam"><span>Báo cáo năm (ngày 1/1)</span></label>
+      <label for="bcGioKy">Giờ gửi báo cáo tháng và năm</label><select id="bcGioKy"></select>
+      <div class="row"><button class="pri">Lưu giờ gửi</button><span class="meta" id="bcMsg"></span></div>
+    </form>
+    <p class="meta" style="margin:6px 0 0">Giờ Việt Nam. Chọn giờ đã qua mà hôm nay chưa gửi thì báo cáo cuối ngày được gửi ngay trong khoảng 5 phút.</p>
+    </div>
     <h2 class="sec">Đổi mật khẩu</h2>
     <form id="pwForm">
       <label for="pwNew">Mật khẩu mới</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required>
@@ -1057,7 +1070,7 @@ async function boot(){
     .on("postgres_changes",{event:"*",schema:"public",table:"hop_khui"},()=>debounce(loadHop))
     .on("postgres_changes",{event:"*",schema:"public",table:"thu_chi"},()=>debounce(loadTc)).subscribe();
   addEventListener("focus",()=>{debounce(loadPhieu);debounce(loadTon);debounce(loadCa);debounce(loadHop)});
-  pushInit();
+  caiDatBC();pushInit();
 }
 const timers={};function debounce(f){clearTimeout(timers[f.name]);timers[f.name]=setTimeout(f,400)}
 function connErr(e){$("conn").hidden=false;$("conn").textContent="Lỗi tải dữ liệu: "+errMsg(e)}
@@ -2184,6 +2197,19 @@ $("dtXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
 
 /* ---------- thông báo đẩy ---------- */
 const FN=cfg.url+"/functions/v1/thong-bao";
+let gioBC="22:00";
+const dsGio=(a,b)=>{let h="";for(let m=a;m<=b;m+=15){const t=String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");h+=`<option>${t}</option>`}return h};
+$("bcGioNgay").innerHTML=dsGio(300,1425);$("bcGioKy").innerHTML=dsGio(0,1410);
+function chonGio(el,t){if(![...el.options].some(o=>o.value===t))el.add(new Option(t,t));el.value=t}
+async function caiDatBC(){const {data,error}=await sb.from("cai_dat_bc").select("*").eq("id",1).maybeSingle();
+  $("bcBox").hidden=!isAdmin()||!!error||!data;if(error||!data)return;
+  gioBC=data.bat_ngay?data.gio_ngay.slice(0,5):"(đang tắt)";$("ccGio").textContent=gioBC;
+  chonGio($("bcGioNgay"),data.gio_ngay.slice(0,5));chonGio($("bcGioKy"),data.gio_ky.slice(0,5));
+  $("bcNgay").checked=data.bat_ngay;$("bcThang").checked=data.bat_thang;$("bcNam").checked=data.bat_nam;pushState()}
+$("bcForm").onsubmit=async e=>{e.preventDefault();$("bcMsg").textContent="Đang lưu…";
+  const {data,error}=await sb.from("cai_dat_bc").update({gio_ngay:$("bcGioNgay").value,gio_ky:$("bcGioKy").value,bat_ngay:$("bcNgay").checked,bat_thang:$("bcThang").checked,bat_nam:$("bcNam").checked,sua_luc:new Date().toISOString()}).eq("id",1).select();
+  if(error||!data?.length){$("bcMsg").textContent="Chưa lưu được: "+(error?errMsg(error):"không có quyền");return}
+  await caiDatBC();$("bcMsg").textContent="";toast("Đã lưu giờ gửi báo cáo")};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
@@ -2198,7 +2224,7 @@ async function pushState(){const info=$("pushInfo");let sub=null;
   sub=await swReg.pushManager.getSubscription();
   const den=Notification.permission==="denied";
   info.textContent=den?"Bạn đã chặn thông báo cho trang này. Mở cài đặt trình duyệt (biểu tượng ổ khóa cạnh địa chỉ trang) → Thông báo → Cho phép, rồi tải lại trang.":
-    sub?"Đang bật trên máy này. "+(isAdmin()?"Bạn sẽ nhận: phiếu mới chờ duyệt, hàng hết / sắp hết, báo cáo cuối ngày 22:00.":"Bạn sẽ nhận: phiếu của bạn được duyệt hoặc bị từ chối."):"Chưa bật trên máy này. Mỗi điện thoại, laptop cần bật riêng một lần.";
+    sub?"Đang bật trên máy này. "+(isAdmin()?"Bạn sẽ nhận: phiếu mới chờ duyệt, hàng hết / sắp hết, báo cáo cuối ngày lúc "+gioBC+".":"Bạn sẽ nhận: phiếu của bạn được duyệt hoặc bị từ chối."):"Chưa bật trên máy này. Mỗi điện thoại, laptop cần bật riêng một lần.";
   $("pushOn").hidden=!!sub||den;$("pushOff").hidden=!sub;
   banner(!sub&&!den&&isAdmin()&&localStorage.getItem("pushNo")!==today())}
 function banner(show){$("pushBan").hidden=!show}

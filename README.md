@@ -149,3 +149,7 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 ### Nhập phiếu từ Excel: mẫu 02-VT và hàng mới
 - Đọc được phiếu xuất kho 02-VT của nhà cung cấp (NCC, ngày, số phiếu ở đầu file; lấy cột Tổng đã gồm VAT). Tự chọn loại Đặt hàng.
 - Hàng chưa có trong danh mục: chủ quán, quản lý thêm luôn ở bước xem trước (mã lấy theo file, không cần mã vạch).
+
+### 017: chỉnh giờ gửi báo cáo
+- Chạy `supabase/017_gio_bao_cao.sql` trong SQL Editor. Chủ quán, quản lý chỉnh ở tab Tài khoản > Giờ gửi báo cáo.
+- Lịch 5 phút `bao-cao-theo-gio` thay 3 lịch giờ cố định. Báo cáo ngày chọn trong 05:00–23:45.
