@@ -159,3 +159,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Lịch sử thao tác (chỉ chủ quán)
 - Chạy `supabase/018_lich_su_thao_tac.sql`. Ghi mọi thay đổi dữ liệu, đăng nhập, xuất Excel, đặt lại mật khẩu; chỉ vai trò chủ đọc được (RLS).
+
+### Chức vụ (chủ quán tự đặt)
+- Chạy `supabase/019_chuc_vu.sql`. Nhân sự > Cài đặt chức vụ: thêm, sửa, xóa. Mỗi chức vụ dựa trên một mức quyền sẵn có (quản lý, trưởng ca, nhân viên, chỉ xem); RLS vẫn dựa trên `nguoi_dung.vai_tro`.

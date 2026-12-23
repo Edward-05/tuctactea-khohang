@@ -581,6 +581,7 @@ input,select,textarea{padding-left:12px}
   #view #mnLs td:has(>b){grid-column:1/-1}#view #mnLs td>b{white-space:normal}
   table.vt :is(th,td){padding-left:5px!important;padding-right:5px!important}table.vt{font-size:11px}
 }
+.nd .hd.cvhd{flex-wrap:nowrap;align-items:center}.cvn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cvhd button{flex:0 0 auto}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1012,7 +1013,7 @@ input,select,textarea{padding-left:12px}
             <div><label for="nsTen">Họ tên</label><input id="nsTen" required placeholder="vd: Nguyễn Thị Lan"></div>
             <div><label for="nsTdn">Tên đăng nhập</label><input id="nsTdn" autocapitalize="none" spellcheck="false" placeholder="vd: lan.thungan" required></div>
             <div><label for="nsPw">Mật khẩu ban đầu</label><input id="nsPw" autocomplete="new-password" minlength="6" placeholder="tối thiểu 6 ký tự" required></div>
-            <div><label for="nsVai">Vai trò</label><select id="nsVai"></select></div>
+            <div><label for="nsVai">Chức vụ</label><select id="nsVai"></select></div>
           </div>
           <div id="nsQWrap"><label>Quyền của tài khoản này</label><div class="qbox" id="nsQ"></div></div>
           <div class="row"><button class="pri" id="nsBtn">Tạo tài khoản</button><span class="meta" id="nsMsg"></span></div>
@@ -1020,7 +1021,8 @@ input,select,textarea{padding-left:12px}
         </form>
       </div>
       <div>
-        <h2 class="sec">Vai trò làm được gì</h2>
+        <h2 class="sec">Chức vụ làm được gì</h2>
+        <p class="meta" style="margin:0 0 8px">Chức vụ tự đặt thêm đều dựa trên một trong các mức quyền dưới đây.</p>
         <div class="scroll tbl"><table class="vt"><thead><tr><th>Việc</th><th>Chủ</th><th>Quản lý</th><th>Trưởng ca</th><th>Nhân viên</th></tr></thead><tbody>
           <tr><td>Gửi phiếu nhập hàng, kiểm kê, xuất dùng, đặt hàng…</td><td>✓</td><td>✓</td><td>theo&nbsp;tick</td><td>theo&nbsp;tick</td></tr>
           <tr><td>Duyệt phiếu&nbsp;thường</td><td>✓</td><td>✓</td><td>nếu&nbsp;tick</td><td>–</td></tr>
@@ -1032,6 +1034,22 @@ input,select,textarea{padding-left:12px}
           <tr><td>Xóa (phiếu, mặt hàng, chốt ca, tài khoản)</td><td>✓</td><td class="no">không</td><td>–</td><td>–</td></tr>
         </tbody></table></div>
       </div>
+    </div>
+    <div class="row" id="cvNut" style="margin:18px 0 0" hidden><button type="button" id="cvMo" aria-expanded="false">Cài đặt chức vụ</button></div>
+    <div id="cvPanel" hidden>
+      <h2 class="sec">Cài đặt chức vụ</h2>
+      <div class="cards" id="cvList"></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="pri" id="cvThem">+ Thêm chức vụ</button></div>
+      <form id="cvForm" class="card" autocomplete="off" hidden style="padding:14px;margin-top:10px">
+        <b id="cvTit"></b>
+        <div class="grid">
+          <div><label for="cvTen">Tên chức vụ</label><input id="cvTen" maxlength="40" required placeholder="vd: Pha chế"></div>
+          <div><label for="cvCap">Mức quyền</label><select id="cvCap"></select></div>
+          <div><label for="cvMoTa">Ghi chú</label><input id="cvMoTa" maxlength="200" placeholder="vd: làm ca sáng"></div>
+        </div>
+        <div id="cvQ"></div>
+        <div class="row"><button class="pri" id="cvLuu">Lưu chức vụ</button><button type="button" id="cvHuy">Hủy</button></div>
+      </form>
     </div>
     <h2 class="sec">Tài khoản trong quán <span class="meta" id="nsDem"></span></h2>
     <div class="cards" id="staffList"></div>
@@ -1239,8 +1257,12 @@ const timers={};function debounce(f){clearTimeout(timers[f.name]);timers[f.name]
 function connErr(e){$("conn").hidden=false;$("conn").textContent="Lỗi tải dữ liệu: "+errMsg(e)}
 async function loadItems(){const {data,error}=await sb.from("hang").select("*").order("ma");if(error)return connErr(error);
   items=new Map(data.map(i=>[i.ma,i]));fillDatalist();render();renderMon();renderHop();renderLy()}
-async function loadPeople(){const {data,error}=await sb.from("nguoi_dung").select("*").order("tao_luc");if(error)return connErr(error);
-  people=new Map(data.map(p=>[p.id,p]));render()}
+let chucVu=new Map();
+const chucTen=p=>chucVu.get(p?.chuc_vu)?.ten||ROLE[p?.vai_tro]||p?.vai_tro||"";
+async function loadPeople(){const [{data,error},cv]=await Promise.all([sb.from("nguoi_dung").select("*").order("tao_luc"),sb.from("chuc_vu").select("*").order("tao_luc")]);if(error)return connErr(error);
+  people=new Map(data.map(p=>[p.id,p]));if(!cv.error)chucVu=new Map((cv.data||[]).map(c=>[c.id,c]));
+  const toi=people.get(me),o=$("who").querySelector(".role");if(toi&&o){o.textContent=chucTen(toi);$("me2").textContent=$("who").querySelector("b").textContent+" · "+chucTen(toi)}
+  render()}
 let ton=[];
 async function loadTon(){const {data,error}=await sb.from("ton_kho").select("*").order("nhom").order("ma");if(error)return connErr(error);ton=data;renderTon();loadHanDung();if($("kyTu").value)loadNxt();else kyNhanh("thang")}
 async function loadPhieu(){const [{data,error},dd,db]=await Promise.all([sb.from("phieu").select("*").order("gui_luc",{ascending:false}).limit(3000),sb.from("don_dong").select("*"),sb.from("don_bo").select("*")]);if(error)return connErr(error);
@@ -2230,45 +2252,58 @@ $("datXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện E
     let nm2=n.replace(/[\\/?*[\]:]/g," ").slice(0,28)||"NCC",k=2;while(dung.has(nm2))nm2=nm2.slice(0,26)+" "+k++;dung.add(nm2);XLSX.utils.book_append_sheet(wb,ws,nm2)}
   xuat(wb,`TucTacTea_DatHang_${today()}.xlsx`)};
 
-/* ---------- nhân sự: tạo tài khoản, vai trò, quyền ---------- */
+/* ---------- nhân sự: tạo tài khoản, chức vụ, quyền ---------- */
 function qBox(chon,khoa,vai){return QNHOM.filter(([,ks])=>vai==="truong_ca"||!ks.includes("duyet")).map(([n,ks])=>`<div class="qn">${n}</div><div class="qg">${ks.map(k=>`<label class="q"><input type="checkbox" value="${k}" ${chon.includes(k)?"checked":""} ${khoa?"disabled":""}>${QL[k]}</label>`).join("")}</div>`).join("")}
 const qDoc=el=>[...el.querySelectorAll("input[type=checkbox]:checked")].map(i=>i.value);
 const moTaVai=v=>({chu:"Toàn quyền, kể cả xóa.",quan_ly:"Làm được mọi việc như chủ quán, nhưng không xóa được gì.",xem:"Chỉ xem phiếu và tồn kho, không gửi được gì.",moi:"Không vào được app (chờ cấp quyền hoặc đã khóa)."}[v]||"");
-function nsVaiFill(){const ds=vaiDuoc().filter(v=>v!=="moi");const cu=$("nsVai").value;
-  $("nsVai").innerHTML=ds.map(v=>`<option value="${v}">${ROLE[v]}</option>`).join("");$("nsVai").value=ds.includes(cu)?cu:"nhan_vien";nsQFill()}
-function nsQFill(){const v=$("nsVai").value,co=!!QMD[v];$("nsQ").innerHTML=co?qBox(QMD[v],false,v):`<p class="meta" style="margin:8px 0 0">${moTaVai(v)}</p>`}
+/* chức vụ được phép gán; chưa có bảng chức vụ thì dùng 4 mức quyền sẵn có */
+const cvDuoc=()=>{const caps=vaiDuoc().filter(v=>v!=="moi"),ds=[...chucVu.values()].filter(c=>caps.includes(c.cap));
+  return ds.length?ds.map(c=>({id:c.id,ten:c.ten,cap:c.cap,quyen:c.quyen||[]})):caps.map(v=>({id:v,ten:ROLE[v],cap:v,quyen:QMD[v]||[]}))};
+const nsChon=()=>cvDuoc().find(c=>c.id===$("nsVai").value);
+function nsVaiFill(){const ds=cvDuoc(),cu=$("nsVai").value,md=(ds.find(c=>c.cap==="nhan_vien")||ds[0])?.id;
+  $("nsVai").innerHTML=ds.map(c=>`<option value="${esc(c.id)}">${esc(c.ten)}</option>`).join("");$("nsVai").value=ds.some(c=>c.id===cu)?cu:md;nsQFill()}
+function nsQFill(){const c=nsChon();if(!c)return;$("nsQ").innerHTML=QMD[c.cap]?qBox(c.quyen,false,c.cap):`<p class="meta" style="margin:8px 0 0">${moTaVai(c.cap)}</p>`}
 $("nsVai").addEventListener("change",nsQFill);
 async function goiTK(body){const {data,error}=await sb.functions.invoke("tai-khoan",{body});
   if(error){let m=error.message;try{const j=await error.context.json();if(j?.loi)m=j.loi}catch{}throw new Error(m)}
   if(data?.loi)throw new Error(data.loi);return data}
 $("nsForm").onsubmit=async e=>{e.preventDefault();const m=t=>$("nsMsg").textContent=t;
-  const ten=$("nsTen").value.trim(),tdn=$("nsTdn").value.trim().toLowerCase(),pw=$("nsPw").value,vai=$("nsVai").value;
+  const ten=$("nsTen").value.trim(),tdn=$("nsTdn").value.trim().toLowerCase(),pw=$("nsPw").value,cv=nsChon();if(!cv)return m("Chọn chức vụ");const vai=cv.cap;
   try{checkTdn(tdn)}catch(err){return m(err.message)}
   if(pw.length<6)return m("Mật khẩu tối thiểu 6 ký tự");
   $("nsBtn").disabled=true;m("Đang tạo…");
-  try{await goiTK({hanh_dong:"tao",ten,ten_dang_nhap:tdn,mat_khau:pw,vai_tro:vai,quyen:QMD[vai]?qDoc($("nsQ")):[]});
-    m("");toast(`Đã tạo tài khoản ${tdn} (${ROLE[vai]})`);$("nsTen").value=$("nsTdn").value=$("nsPw").value="";nsQFill();loadPeople()}
+  try{const q=QMD[vai]?qDoc($("nsQ")):[];const kq=await goiTK({hanh_dong:"tao",ten,ten_dang_nhap:tdn,mat_khau:pw,vai_tro:vai,quyen:q});
+    let thieu="";if(chucVu.has(cv.id)&&kq?.id){let {error}=await sb.from("nguoi_dung").update({chuc_vu:cv.id}).eq("id",kq.id);
+      /* gán chức vụ đặt lại quyền theo mẫu, ghi lại các ô đã tick riêng */
+      if(!error&&QMD[vai])({error}=await sb.from("nguoi_dung").update({quyen:q}).eq("id",kq.id));if(error)thieu=". Chưa gán được chức vụ, chọn lại ở danh sách dưới"}
+    m("");toast(`Đã tạo tài khoản ${tdn} (${cv.ten})${thieu}`);$("nsTen").value=$("nsTdn").value=$("nsPw").value="";nsQFill();loadPeople()}
   catch(err){m(err.message)}
   $("nsBtn").disabled=false};
 const VAI_TT=["chu","quan_ly","truong_ca","nhan_vien","xem","moi"];
-function renderStaff(){if(!isAdmin())return;if(!$("nsVai").options.length)nsVaiFill();
+function renderStaff(){if(!isAdmin())return;nsVaiGiu();renderCv();
   const ds=[...people.values()].sort((a,b)=>VAI_TT.indexOf(a.vai_tro)-VAI_TT.indexOf(b.vai_tro)||String(a.ten).localeCompare(String(b.ten)));
   $("nsDem").textContent=ds.length+" tài khoản";
   $("staffList").innerHTML=ds.map(p=>{const sua=qlNguoi(p),v=p.vai_tro,mail=(p.email||"").endsWith(MIEN)?"":p.email;
-    const vaiHtml=sua?`<select data-vai="${esc(p.id)}" aria-label="Vai trò">${vaiDuoc().map(k=>`<option value="${k}" ${k===v?"selected":""}>${ROLE[k]}</option>`).join("")}</select>`:`<span class="vtag">${ROLE[v]||v}</span>`;
+    const ds2=cvDuoc(),co=ds2.some(c=>c.id===p.chuc_vu);
+    const vaiHtml=sua?`<select data-vai="${esc(p.id)}" aria-label="Chức vụ">${co||v==="moi"?"":`<option value="" selected>${esc(chucTen(p))}</option>`}${ds2.map(c=>`<option value="${esc(c.id)}" ${c.id===p.chuc_vu||(!chucVu.size&&c.id===v)?"selected":""}>${esc(c.ten)}</option>`).join("")}<option value="moi" ${v==="moi"?"selected":""}>${ROLE.moi}</option></select>`:`<span class="vtag">${esc(chucTen(p))}</span>`;
     const than=QMD[v]?`<div class="qbox" data-q="${esc(p.id)}">${qBox(p.quyen||[],!sua,v)}</div>${sua?`<div class="row" hidden data-luu="${esc(p.id)}"><button class="pri" data-qs="${esc(p.id)}">Lưu quyền</button><button data-qh="${esc(p.id)}">Hủy</button></div>`:""}`
       :`<p class="meta" style="margin:4px 0 0">${moTaVai(v)}</p>`;
     return `<article class="card nd c-${esc(v)}"><div class="hd"><span class="nm">${esc(p.ten||"—")}</span><span class="meta">${esc(p.ten_dang_nhap||"")}${mail?" · "+esc(mail):""}${p.id===me?" · bạn":""}</span><span class="sp"></span>${vaiHtml}</div>
-      <div class="bd">${than}${sua?`<div class="row"><button data-pw="${esc(p.id)}">Đặt lại mật khẩu</button></div><div class="pwrow" hidden data-pwf="${esc(p.id)}"><input placeholder="Mật khẩu mới, tối thiểu 6 ký tự" autocomplete="new-password" aria-label="Mật khẩu mới"><button class="pri" data-pwok="${esc(p.id)}">Lưu mật khẩu</button></div>`:""}</div></article>`}).join("")}
+      <div class="bd">${than}${sua?`<div class="row"><button data-ten="${esc(p.id)}">Sửa tên</button><button data-pw="${esc(p.id)}">Đặt lại mật khẩu</button></div><div class="pwrow" hidden data-tenf="${esc(p.id)}"><input maxlength="80" value="${esc(p.ten||"")}" aria-label="Họ tên"><button class="pri" data-tenok="${esc(p.id)}">Lưu tên</button></div><div class="pwrow" hidden data-pwf="${esc(p.id)}"><input placeholder="Mật khẩu mới, tối thiểu 6 ký tự" autocomplete="new-password" aria-label="Mật khẩu mới"><button class="pri" data-pwok="${esc(p.id)}">Lưu mật khẩu</button></div>`:""}</div></article>`}).join("")}
 $("staffList").addEventListener("change",async e=>{
   const s=e.target.closest("select[data-vai]");
-  if(s){const id=s.dataset.vai,v=s.value,p=people.get(id);
-    if(v==="moi"&&!confirm(`Khóa tài khoản ${p?.ten||""}? Người này sẽ không vào được app cho tới khi được cấp lại vai trò.`))return renderStaff();
-    const {data,error}=await sb.from("nguoi_dung").update({vai_tro:v,quyen:QMD[v]||[]}).eq("id",id).select("id");
-    if(error||!data?.length){toast(error?errMsg(error):"Không đổi được");return loadPeople()}toast(`${p?.ten||""}: ${ROLE[v]}`);return loadPeople()}
+  if(s){const id=s.dataset.vai,v=s.value,p=people.get(id),cv=cvDuoc().find(c=>c.id===v);
+    if(v==="moi"&&!confirm(`Khóa tài khoản ${p?.ten||""}? Người này sẽ không vào được app cho tới khi được cấp lại chức vụ.`))return renderStaff();
+    if(!v)return;const doi=v==="moi"?{vai_tro:"moi",quyen:[]}:{vai_tro:cv.cap,quyen:cv.quyen};if(chucVu.has(v))doi.chuc_vu=v;
+    const {data,error}=await sb.from("nguoi_dung").update(doi).eq("id",id).select("id");
+    if(error||!data?.length){toast(error?errMsg(error):"Không đổi được");return loadPeople()}toast(`${p?.ten||""}: ${cv?.ten||ROLE[v]}`);return loadPeople()}
   const c=e.target.closest(".qbox[data-q]");if(c)document.querySelector(`[data-luu="${CSS.escape(c.dataset.q)}"]`).hidden=false});
 $("staffList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.qh){renderStaff();return}
+  if(b.dataset.ten){const f=document.querySelector(`[data-tenf="${CSS.escape(b.dataset.ten)}"]`);f.hidden=!f.hidden;if(!f.hidden)f.querySelector("input").focus();return}
+  if(b.dataset.tenok){const id=b.dataset.tenok,ten=b.parentElement.querySelector("input").value.trim();if(!ten)return toast("Nhập họ tên");
+    b.disabled=true;const {data,error}=await sb.from("nguoi_dung").update({ten}).eq("id",id).select("id");b.disabled=false;
+    if(error||!data?.length)return toast(error?errMsg(error):"Không lưu được");toast("Đã đổi tên thành "+ten);return loadPeople()}
   if(b.dataset.qs){const id=b.dataset.qs,q=qDoc(document.querySelector(`.qbox[data-q="${CSS.escape(id)}"]`));b.disabled=true;
     const {data,error}=await sb.from("nguoi_dung").update({quyen:q}).eq("id",id).select("id");b.disabled=false;
     if(error||!data?.length)return toast(error?errMsg(error):"Không lưu được");toast("Đã lưu quyền cho "+(people.get(id)?.ten||""));return loadPeople()}
@@ -2276,17 +2311,45 @@ $("staffList").addEventListener("click",async e=>{const b=e.target.closest("butt
   if(b.dataset.pwok){const id=b.dataset.pwok,i=b.parentElement.querySelector("input");if(i.value.length<6)return toast("Mật khẩu tối thiểu 6 ký tự");
     b.disabled=true;try{await goiTK({hanh_dong:"mat_khau",id,mat_khau:i.value});ghiTT("dat_lai_mk",people.get(id)?.ten||"");i.value="";b.parentElement.hidden=true;toast("Đã đặt mật khẩu mới cho "+(people.get(id)?.ten||""))}catch(err){toast(err.message)}b.disabled=false}});
 
-const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi",don_dong:"Đóng đơn đặt",don_bo:"Món không giao",ten_sapo:"Tên Sapo",cai_dat_bc:"Giờ gửi báo cáo"};
+const CAP=["quan_ly","truong_ca","nhan_vien","xem"];
+let cvSua=null,nsVaiKhoa="";
+/* chỉ dựng lại ô chọn khi danh sách chức vụ đổi, để không mất các ô đang tick */
+function nsVaiGiu(){const k=JSON.stringify(cvDuoc());if(k!==nsVaiKhoa||!$("nsVai").options.length){nsVaiKhoa=k;nsVaiFill()}}
+function renderCv(){$("cvNut").hidden=role!=="chu";if(role!=="chu"){$("cvPanel").hidden=true;return}
+  const dem=id=>[...people.values()].filter(p=>p.chuc_vu===id).length;
+  $("cvList").innerHTML=chucVu.size?[...chucVu.values()].map(c=>`<article class="card nd c-${esc(c.cap)}"><div class="hd cvhd"><span class="cvn"><span class="nm">${esc(c.ten)}</span><span class="meta">Mức quyền: ${ROLE[c.cap]} · ${dem(c.id)}&nbsp;người</span></span><button type="button" data-cvs="${esc(c.id)}">Sửa</button><button type="button" data-cvx="${esc(c.id)}">Xóa</button></div>${c.mo_ta?`<div class="bd"><p class="meta" style="margin:0">${esc(c.mo_ta)}</p></div>`:""}</article>`).join(""):'<p class="empty">Chưa có chức vụ nào.</p>'}
+function cvQFill(chon){const v=$("cvCap").value;$("cvQ").innerHTML=QMD[v]?`<label>Được làm gì</label><div class="qbox">${qBox(chon||QMD[v],false,v)}</div>`:`<p class="meta">${moTaVai(v)}</p>`}
+function cvMoForm(id){const c=chucVu.get(id);cvSua=c?id:null;$("cvForm").hidden=false;$("cvTit").textContent=c?"Sửa chức vụ "+c.ten:"Thêm chức vụ";
+  $("cvCap").innerHTML=CAP.map(v=>`<option value="${v}">${ROLE[v]}</option>`).join("");$("cvTen").value=c?.ten||"";$("cvCap").value=c?.cap||"nhan_vien";$("cvMoTa").value=c?.mo_ta||"";cvQFill(c?.quyen);$("cvTen").focus();$("cvForm").scrollIntoView({block:"nearest"})}
+$("cvMo").onclick=()=>{const an=$("cvPanel").hidden;$("cvPanel").hidden=!an;$("cvMo").setAttribute("aria-expanded",an);if(!an)$("cvForm").hidden=true};
+$("cvThem").onclick=()=>cvMoForm();$("cvHuy").onclick=()=>$("cvForm").hidden=true;$("cvCap").addEventListener("change",()=>cvQFill());
+$("cvForm").onsubmit=async e=>{e.preventDefault();const ten=$("cvTen").value.trim(),cap=$("cvCap").value;if(!ten)return toast("Nhập tên chức vụ");
+  const d={ten,cap,quyen:QMD[cap]?qDoc($("cvQ")):[],mo_ta:$("cvMoTa").value.trim()||null};
+  const cu=chucVu.get(cvSua),n=cu?[...people.values()].filter(p=>p.chuc_vu===cvSua).length:0;
+  if(n&&(cu.cap!==cap||JSON.stringify([...(cu.quyen||[])].sort())!==JSON.stringify([...d.quyen].sort()))&&!confirm(`${n} người đang giữ chức vụ này sẽ đổi theo quyền mới. Lưu?`))return;
+  $("cvLuu").disabled=true;const {data,error}=await (cvSua?sb.from("chuc_vu").update(d).eq("id",cvSua):sb.from("chuc_vu").insert(d)).select("id");$("cvLuu").disabled=false;
+  if(error||!data?.length)return toast(error?(error.code==="23505"?"Đã có chức vụ tên này":errMsg(error)):"Không lưu được");
+  $("cvForm").hidden=true;toast("Đã lưu chức vụ "+ten);loadPeople()};
+$("cvList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.cvs)return cvMoForm(b.dataset.cvs);
+  const id=b.dataset.cvx,c=chucVu.get(id);if(!c)return;const n=[...people.values()].filter(p=>p.chuc_vu===id).length;
+  if(!confirm(`Xóa chức vụ ${c.ten}?`+(n?` ${n} người đang giữ chức vụ này vẫn giữ nguyên quyền, chỉ đổi tên hiển thị về "${ROLE[c.cap]}".`:"")))return;
+  const {data,error}=await sb.from("chuc_vu").delete().eq("id",id).select("id");
+  if(error||!data?.length)return toast(error?errMsg(error):"Không xóa được");if(cvSua===id)$("cvForm").hidden=true;toast("Đã xóa chức vụ "+c.ten);loadPeople()});
+
+const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi",don_dong:"Đóng đơn đặt",don_bo:"Món không giao",ten_sapo:"Tên Sapo",cai_dat_bc:"Giờ gửi báo cáo",chuc_vu:"Chức vụ"};
 const TT_VIEC={dang_nhap:"Đăng nhập",xuat_excel:"Xuất file Excel",dat_lai_mk:"Đặt lại mật khẩu"};
-const NK_LOAI={"Phiếu":["phieu"],"Đơn đặt hàng":["don_dong","don_bo"],"Hàng hóa":["hang"],"Menu và công thức":["mon","cong_thuc","ten_sapo"],"Số ly và hộp khui":["ban_mon","hop_khui"],"Chốt ca":["chot_ca"],"Thu chi":["thu_chi"],"Nhân sự":["nguoi_dung"],"Cài đặt":["cai_dat_bc"]};
-const NK_COT={ten:"Tên",nhom:"Nhóm",dvt:"Đơn vị",ghi_chu:"Ghi chú",muc_toi_thieu:"Báo khi còn dưới",ma_vach:"Mã vạch",dv_dung:"Đơn vị khi pha",quy_doi:"Quy đổi",dung_sau_khui:"Khui dùng (ngày)",gia_nhap:"Giá nhập",gia:"Giá bán",dang_ban:"Đang bán",gio_ngay:"Giờ báo cáo ngày",gio_ky:"Giờ báo cáo tháng, năm",bat_ngay:"Gửi báo cáo ngày",bat_thang:"Gửi báo cáo tháng",bat_nam:"Gửi báo cáo năm"};
-const gtri=v=>v===true?"có":v===false?"không":v==null||v===""?"trống":Array.isArray(v)?v.join(", "):typeof v==="number"?fmtN(v):String(v);
+const NK_LOAI={"Phiếu":["phieu"],"Đơn đặt hàng":["don_dong","don_bo"],"Hàng hóa":["hang"],"Menu và công thức":["mon","cong_thuc","ten_sapo"],"Số ly và hộp khui":["ban_mon","hop_khui"],"Chốt ca":["chot_ca"],"Thu chi":["thu_chi"],"Nhân sự":["nguoi_dung","chuc_vu"],"Cài đặt":["cai_dat_bc"]};
+const NK_COT={ten:"Tên",nhom:"Nhóm",dvt:"Đơn vị",ghi_chu:"Ghi chú",muc_toi_thieu:"Báo khi còn dưới",ma_vach:"Mã vạch",dv_dung:"Đơn vị khi pha",quy_doi:"Quy đổi",dung_sau_khui:"Khui dùng (ngày)",gia_nhap:"Giá nhập",gia:"Giá bán",dang_ban:"Đang bán",gio_ngay:"Giờ báo cáo ngày",gio_ky:"Giờ báo cáo tháng, năm",bat_ngay:"Gửi báo cáo ngày",bat_thang:"Gửi báo cáo tháng",bat_nam:"Gửi báo cáo năm",cap:"Mức quyền",mo_ta:"Ghi chú",quyen:"Được làm"};
+const gtri=v=>v==null?"trống":ROLE[v]?ROLE[v]:Array.isArray(v)?v.map(x=>QL[x]||x).join(", ")||"không có":v===true?"có":v===false?"không":v==null||v===""?"trống":Array.isArray(v)?v.join(", "):typeof v==="number"?fmtN(v):String(v);
 const doiGi=(c,m)=>!c||!m?"":Object.keys(NK_COT).filter(k=>k in m&&JSON.stringify(c[k])!==JSON.stringify(m[k])).map(k=>`${NK_COT[k]}: ${gtri(c[k])} → ${gtri(m[k])}`).join(" · ");
 function diff(r){if(r.bang==="phieu"&&r.hanh_dong==="UPDATE")return (ST[r.cu?.trang_thai]||"")+" → "+(ST[r.moi?.trang_thai]||"")+(r.moi?.ghi_chu_duyet?" · "+r.moi.ghi_chu_duyet:"");
-  if(r.bang==="nguoi_dung"&&r.hanh_dong==="UPDATE"){const a=[];if(r.cu?.vai_tro!==r.moi?.vai_tro)a.push((ROLE[r.cu?.vai_tro]||"")+" → "+(ROLE[r.moi?.vai_tro]||""));
+  if(r.bang==="nguoi_dung"&&r.hanh_dong==="UPDATE"){const a=[];if(r.cu?.ten!==r.moi?.ten)a.push("Tên: "+(r.cu?.ten||"trống")+" → "+(r.moi?.ten||"trống"));
+    if(r.cu&&r.moi&&"chuc_vu" in r.moi&&r.cu.chuc_vu!==r.moi.chuc_vu)a.push("Chức vụ: "+(chucVu.get(r.cu.chuc_vu)?.ten||"trống")+" → "+(chucVu.get(r.moi.chuc_vu)?.ten||"trống"));if(r.cu?.vai_tro!==r.moi?.vai_tro)a.push((ROLE[r.cu?.vai_tro]||"")+" → "+(ROLE[r.moi?.vai_tro]||""));
     if(JSON.stringify(r.cu?.quyen||[])!==JSON.stringify(r.moi?.quyen||[]))a.push("Quyền: "+((r.moi?.quyen||[]).map(k=>QL[k]||k).join(", ")||"không có"));return (r.moi?.ten?r.moi.ten+": ":"")+a.join(" · ")}
   if(r.bang==="hang"||r.bang==="mon")return [r.moi?.ten||r.cu?.ten,doiGi(r.cu,r.moi)].filter(Boolean).join(" · ");
   if(r.bang==="cai_dat_bc")return doiGi(r.cu,r.moi);
+  if(r.bang==="chuc_vu")return [r.moi?.ten||r.cu?.ten,doiGi(r.cu,r.moi)].filter(Boolean).join(" · ");
   if(r.bang==="ten_sapo")return (r.moi||r.cu)?.ten||"";
   if(r.bang==="don_dong"||r.bang==="don_bo"){const x=r.moi||r.cu;return "Đơn "+(phieu.find(p=>p.id===x?.don_id)?.so||"")+(x?.k!=null?", dòng "+(x.k+1):"")+(x?.ly_do?" · "+x.ly_do:"")}
   if(r.bang==="cong_thuc"){const x=r.moi||r.cu;return `${x?.mon_ma}: ${items.get(x?.hang_ma)?.ten||x?.hang_ma} ${r.cu&&r.moi?fmtN(r.cu.luong)+" → ":""}${fmtN(x?.luong)}`}
