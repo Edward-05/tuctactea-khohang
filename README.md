@@ -135,3 +135,9 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Mọi lần lưu đi qua hàm `luu_menu` (một giao dịch, có lỗi thì không lưu gì).
 - `gia_mon` và `cong_thuc_ls` nhớ giá và công thức theo ngày hiệu lực; `kho_dong` trừ kho theo công thức của ngày bán. Tick "Công thức cũ bị ghi sai" (`p_ca_cu`) thì tính lại cả ngày trước.
 - Hàng đơn vị kg / lít tự có quy đổi 1000 g / 1000 ml.
+
+### 015_don_dat.sql: đơn đặt hàng
+- Đơn = phiếu `DH` có giá từng dòng (`dong[].don_gia`) và `tien`. Chủ quán đặt thì duyệt luôn, người khác đặt thì chờ duyệt. Ghi tay, nhập Excel, hoặc tạo từ Cần đặt hàng.
+- Kho > Đơn đặt hàng: chờ giao, giao còn thiếu, đã nhận đủ, đã đóng. Bấm Nhận hàng, ghi số thực nhận, giá, hạn dùng rồi xác nhận.
+- Hàm `nhan_hang` tạo phiếu `NH` nối với đơn (`phieu.don_id`, `dong[].k` = thứ tự dòng trong đơn). Chủ quán xác nhận thì vào kho ngay; người khác thì chờ duyệt. Hai người cùng nhận một đơn thì người sau bị chặn (`p_lan`).
+- `don_dong`: đơn không chờ giao nữa. Phiếu nhập bị từ chối thì đơn mở lại.
