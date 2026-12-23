@@ -604,7 +604,7 @@ input,select,textarea{padding-left:12px}
     <a href="#danh-muc" class="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span class="t">Hàng hóa</span></a>
     <div class="nsec">Hệ thống</div>
     <a href="#nhan-su" class="more" data-r="chu quan_ly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a6 6 0 0 1 3 6"/></svg><span class="t">Nhân sự</span></a>
-    <a href="#nhat-ky" class="more" data-r="chu quan_ly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg><span class="t">Nhật ký thay đổi</span></a>
+    <a href="#nhat-ky" class="more" data-r="chu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg><span class="t">Lịch sử thao tác</span></a>
     <a href="#tai-khoan" class="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg><span class="t">Tài khoản</span></a>
     <button type="button" id="navMore" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Thêm</span></button>
     <div class="navme"><span id="me2"></span><button type="button" id="out2">Đăng xuất</button></div>
@@ -1027,6 +1027,7 @@ input,select,textarea{padding-left:12px}
           <tr><td>Duyệt hủy đơn POS</td><td>✓</td><td>✓</td><td>–</td><td>–</td></tr>
           <tr><td>Chốt ca, xem doanh thu</td><td>✓</td><td>✓</td><td>theo&nbsp;tick</td><td>theo&nbsp;tick</td></tr>
           <tr><td>Thêm, sửa danh mục hàng</td><td>✓</td><td>✓</td><td>–</td><td>–</td></tr>
+          <tr><td>Xem lịch sử thao tác</td><td>✓</td><td>–</td><td>–</td><td>–</td></tr>
           <tr><td>Tạo tài khoản, cấp quyền</td><td>✓ mọi&nbsp;người</td><td>trưởng&nbsp;ca, nhân&nbsp;viên</td><td>–</td><td>–</td></tr>
           <tr><td>Xóa (phiếu, mặt hàng, chốt ca, tài khoản)</td><td>✓</td><td class="no">không</td><td>–</td><td>–</td></tr>
         </tbody></table></div>
@@ -1074,9 +1075,15 @@ input,select,textarea{padding-left:12px}
   </section>
 
   <section id="nhat-ky">
-    <p class="note">Mọi thay đổi trên phiếu, danh mục và phân quyền đều được ghi lại tự động. Không ai sửa hay xóa được nhật ký này.</p>
-    <div class="row" style="margin:0 0 12px"><button id="nkMore">Tải nhật ký</button></div>
+    <p class="note">Mọi lần thêm, sửa, xóa, duyệt, đăng nhập, xuất file đều được ghi tự động. Chỉ chủ quán xem được, không ai sửa hay xóa được.</p>
+    <div class="filters">
+      <div><label for="nkNguoi">Người làm</label><select id="nkNguoi"><option value="">Tất cả</option></select></div>
+      <div><label for="nkLoai">Loại việc</label><select id="nkLoai"><option value="">Tất cả</option></select></div>
+      <div><label for="nkTu">Từ ngày</label><input type="date" id="nkTu"></div>
+      <div><label for="nkDen">Đến ngày</label><input type="date" id="nkDen"></div>
+    </div>
     <div class="scroll tbl"><table class="stack" id="log"><thead><tr><th>Thời điểm</th><th>Người làm</th><th>Việc</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="nkMore" hidden>Xem thêm</button></div>
   </section>
   </div>
 </main>
@@ -1152,7 +1159,7 @@ const showUser=e=>(e||"").endsWith(MIEN)?e.slice(0,-MIEN.length):(e||"");
 const vnErr=m=>/Invalid login/i.test(m)?"Sai tên đăng nhập hoặc mật khẩu.":/expired|invalid.*(otp|token)/i.test(m)?"Mã sai hoặc đã hết hạn. Bấm gửi lại mã.":/Signups not allowed|not found/i.test(m)?"Không tìm thấy tài khoản có email này.":/security purposes|rate limit/i.test(m)?"Gửi mã quá nhanh. Đợi 1 phút rồi thử lại.":m;
 $("lgForm").onsubmit=async e=>{e.preventDefault();const pw=$("lgPass").value;$("lgBtn").disabled=true;
   try{
-    if(mode==="dn"){const email=await toEmail($("lgEmail").value);const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+    if(mode==="dn"){const email=await toEmail($("lgEmail").value);const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error;ghiTT("dang_nhap",/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"Điện thoại":"Máy tính")}
     else if(mode==="dk"){if(pw.length<6)throw new Error("Mật khẩu tối thiểu 6 ký tự");
       const raw=$("lgEmail").value.trim().toLowerCase();const email=raw.includes("@")?raw:checkTdn(raw)+MIEN;
       const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{ten:$("lgTen").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
@@ -1216,6 +1223,7 @@ async function boot(){
   if(!canSend()){$("send").disabled=true;$("sendMsg").textContent="Tài khoản của bạn chưa được cấp quyền gửi phiếu."}
   route();
   await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")?loadTc():null]);
+  if(location.hash==="#nhat-ky")loadLog();
   sb.channel("kho").on("postgres_changes",{event:"*",schema:"public",table:"phieu"},()=>{debounce(loadPhieu);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"chot_ca"},()=>debounce(loadCa))
@@ -1244,7 +1252,7 @@ const nm=id=>id?(people.get(id)?.ten||showUser(people.get(id)?.email)||"—"):""
 
 /* ---------- routing ---------- */
 const views=["gui","ton-kho","doanh-thu","thu-chi","duyet","lich-su","menu","danh-muc","nhan-su","nhat-ky","tai-khoan"];
-const TRANG={gui:["Gửi phiếu","Nhập, xuất, kiểm kê, đặt hàng"],duyet:["Chờ duyệt","Phiếu đang đợi quản lý xem"],"ton-kho":["Kho","Hàng còn trong kho, đơn đặt hàng, hạn sử dụng"],"lich-su":["Lịch sử phiếu","Tìm lại phiếu cũ, xuất Excel"],"doanh-thu":["Doanh thu","Chốt ca và xem doanh thu theo ngày"],"thu-chi":["Thu chi, lời lỗ","Chi phí, công nợ nhà cung cấp, lời từng món"],menu:["Menu","Giá bán và công thức món"],"danh-muc":["Hàng hóa","Danh sách hàng, mã vạch, đơn vị"],"nhan-su":["Nhân sự","Cấp tài khoản và phân quyền"],"nhat-ky":["Nhật ký thay đổi","Ai đã sửa gì, lúc nào"],"tai-khoan":["Tài khoản","Email, mật khẩu, thông báo, giờ gửi báo cáo"]};
+const TRANG={gui:["Gửi phiếu","Nhập, xuất, kiểm kê, đặt hàng"],duyet:["Chờ duyệt","Phiếu đang đợi quản lý xem"],"ton-kho":["Kho","Hàng còn trong kho, đơn đặt hàng, hạn sử dụng"],"lich-su":["Lịch sử phiếu","Tìm lại phiếu cũ, xuất Excel"],"doanh-thu":["Doanh thu","Chốt ca và xem doanh thu theo ngày"],"thu-chi":["Thu chi, lời lỗ","Chi phí, công nợ nhà cung cấp, lời từng món"],menu:["Menu","Giá bán và công thức món"],"danh-muc":["Hàng hóa","Danh sách hàng, mã vạch, đơn vị"],"nhan-su":["Nhân sự","Cấp tài khoản và phân quyền"],"nhat-ky":["Lịch sử thao tác","Ai làm gì, lúc nào. Chỉ chủ quán xem"],"tai-khoan":["Tài khoản","Email, mật khẩu, thông báo, giờ gửi báo cáo"]};
 let trangCu="";
 new MutationObserver(()=>document.body.classList.toggle("shell",!$("app").hidden)).observe($("app"),{attributes:true,attributeFilter:["hidden"]});
 function route(){if(!role||role==="moi")return;let v=location.hash.slice(1);
@@ -1255,7 +1263,7 @@ function route(){if(!role||role==="moi")return;let v=location.hash.slice(1);
   const ico=$("nav").querySelector(`a[href="#${v}"] svg`);$("pIco").replaceChildren(ico?ico.cloneNode(true):"");
   if(v!==trangCu){trangCu=v;$("view").scrollTop=0}
   $("navMore").classList.toggle("cur",!!$("nav").querySelector(`a.more[href="#${v}"]`));
-  if(v==="nhat-ky"&&!$("log").tBodies[0].rows.length)loadLog()}
+  if(v==="nhat-ky")loadLog()}
 addEventListener("hashchange",()=>{moreNav(false);route()});
 /* điện thoại: nút "Thêm" mở danh sách các mục phụ */
 function moreNav(on){const n=$("nav");n.classList.toggle("open",on);$("navBg").hidden=!on;$("navMore").setAttribute("aria-expanded",on);
@@ -1497,7 +1505,7 @@ $("impMau").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện E
   ws["!cols"]=[12,18,14,10,16,30,10,7,13,10,13,30].map(w=>({wch:w}));
   const dm=XLSX.utils.aoa_to_sheet([["Mã hàng","Tên hàng","Nhóm","ĐVT","Mã vạch"],...[...items.values()].map(i=>[i.ma,i.ten,i.nhom,i.dvt||"",(i.ma_vach||[]).join(", ")])]);
   dm["!cols"]=[10,34,6,8,30].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Phieu");XLSX.utils.book_append_sheet(wb,dm,"Danh muc (tra cuu)");XLSX.writeFile(wb,"TucTacTea_MauNhapPhieu.xlsx")};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Phieu");XLSX.utils.book_append_sheet(wb,dm,"Danh muc (tra cuu)");xuat(wb,"TucTacTea_MauNhapPhieu.xlsx")};
 
 /* ---------- tồn kho ---------- */
 let tkSt="";
@@ -1534,7 +1542,7 @@ $("tkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});
   ws["!cols"]=[6,9,32,7,12,12,12,16,12,12,12,12].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:L${last}`};
   for(let n=R0+1;n<=last;n++)for(const c of"EGHIJL"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0.###"}
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ton kho");XLSX.writeFile(wb,"TucTacTea_TonKho_"+today()+".xlsx")};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ton kho");xuat(wb,"TucTacTea_TonKho_"+today()+".xlsx")};
 /* ---------- kiểm kê: file đếm, chênh lệch, theo dõi ---------- */
 let kk=null,kkSel="";$("kkNgay").value=today();
 /* số máy đang ghi vào ngày đếm; null = hàng chưa có số nào */
@@ -1550,7 +1558,7 @@ $("kkMau").onclick=async()=>{if(!window.XLSX)return toast("Đang tải thư vi�
   const aoa=[["Phiếu đếm kho Túc Tắc Tea – ngày "+vnDate(ngay)],["Ghi số vào cột Số đếm được. Hết hàng ghi 0. Chưa đếm thì để trống."],[],["Nhóm","Mã hàng","Mã vạch","Tên hàng","ĐVT","Máy đang ghi","Số đếm được","Chênh lệch","Ghi chú"],
     ...ds.map((i,k)=>[i.nhom,i.ma,(i.ma_vach||[]).join(", "),i.ten,i.dvt||"",may.get(i.ma)??"","",{t:"s",v:"",f:`IF(OR(G${R0+k}="",F${R0+k}=""),"",G${R0+k}-F${R0+k})`},""])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,16,34,8,13,13,12,28].map(w=>({wch:w}));ws["!autofilter"]={ref:`A4:I${R0-1+ds.length}`};
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Dem kho");XLSX.writeFile(wb,"TucTacTea_DemKho_"+ngay+".xlsx")};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Dem kho");xuat(wb,"TucTacTea_DemKho_"+ngay+".xlsx")};
 const COT_KK={ma:["mahang","ma","masp","sku","manguyenlieu"],vach:["mavach","barcode"],ten:["tenhang","ten","tenhanghoa","tennguyenlieu","tenmathang","mathang","nguyenlieu","sanpham","tensanpham"],
   sl:["sodemduoc","demduoc","soluongdem","sldem","soluongthucte","slthucte","tonthucte","thucte","soluongkiemke","slkiemke","kiemke","soluong","sl"],gc:["ghichu","note"]};
 $("kkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
@@ -1584,7 +1592,7 @@ function renderKk(){if(!role||role==="moi")return;$("kkGui").hidden=!coQ("KK");c
     const aoa=[["Kiểm kê "+p.so+" – đếm ngày "+vnDate(p.ngay)+" – "+ST[p.trang_thai]],[],["Nhóm","Mã hàng","Tên hàng","ĐVT","Máy ghi","Đếm được","Chênh lệch","Ghi chú",...(tien?["Giá nhập","Tiền lệch"]:[])],
       ...p.dong.map((l,k)=>{const r=k+4,co=l.he_thong!=null,g=giaNhap(l.ma);return [l.nhom,l.ma,l.ten,l.dvt||"",co?Number(l.he_thong):"",Number(l.sl),co?{t:"n",v:lech(l),f:`F${r}-E${r}`}:"",l.ghi_chu||"",...(tien?[g?g.gia:"",co&&g?{t:"n",v:lechTien(l),f:`G${r}*I${r}`}:""]:[])]}),
       ...(tien?[["","","Tổng tiền lệch","","","","","","",{t:"n",f:`SUM(J4:J${n+3})`}]]:[])];
-    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,34,8,12,12,12,28,12,14].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kiem ke");XLSX.writeFile(wb,"TucTacTea_"+p.so+".xlsx")}}
+    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,34,8,12,12,12,28,12,14].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kiem ke");xuat(wb,"TucTacTea_"+p.so+".xlsx")}}
 $("kkDs").addEventListener("click",e=>{const r=e.target.closest("tr[data-kk]");if(!r)return;kkSel=kkSel===r.dataset.kk?"":r.dataset.kk;renderKk();if(kkSel)$("kkCt").scrollIntoView({behavior:"smooth",block:"nearest"})});
 /* phiếu kiểm kê gõ tay cũng ghi lại số máy để so */
 function kemSoMay(dong,ngay){if(ngay!==today())return;for(const l of dong){const r=ton.find(x=>x.ma===l.ma);if(r&&r.trang_thai!=="chua")l.he_thong=Number(r.ton)}}
@@ -1620,7 +1628,7 @@ $("kyXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   const last=R0+nxtRows.length;aoa.push(["","","Số mặt hàng có nhập","",{t:"n",f:`COUNTIF(F${R0+1}:F${last},">0")`}],["","","Số mặt hàng có bỏ đi","",{t:"n",f:`COUNTIF(I${R0+1}:I${last},">0")`}]);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[6,9,30,7,11,10,12,10,10,10,12,11].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:L${last}`};
   for(let n=R0+1;n<=last;n++)for(const c of"EFGHIJKL"){const x=ws[c+n];if(x)x.z="#,##0.###"}
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Nhap xuat ton");XLSX.writeFile(wb,`TucTacTea_NXT_${tu}_${den}.xlsx`)};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Nhap xuat ton");xuat(wb,`TucTacTea_NXT_${tu}_${den}.xlsx`)};
 
 $("iNhom").innerHTML=Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">${k} · ${v}</option>`).join("");
 $("iMa").addEventListener("change",()=>{const i=items.get($("iMa").value.trim().toUpperCase());if(i){$("iTen").value=i.ten;$("iNhom").value=i.nhom;$("iDvt").value=i.dvt||"";$("iVach").value=(i.ma_vach||[]).join(", ");
@@ -1761,7 +1769,7 @@ $("mnTai").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
     ...ds.flatMap(m=>ctCua(m.ma).map(c=>{const i=items.get(c.hang_ma);return [m.ma,m.ten,c.hang_ma,i?.ten||"",Number(c.luong),dvPha(i)]}))],[10,34,10,28,14,9]);
   them("Nguyen lieu",[["Danh sách nguyên liệu và quy đổi"],["Hàng tính theo chai, hộp, gói: ghi 1 đơn vị kho bằng bao nhiêu ml hoặc g để kho trừ đúng."],[],["Mã hàng","Tên hàng","Đơn vị kho","1 đơn vị kho bằng","Đơn vị khi pha"],
     ...[...items.values()].filter(i=>["NL","TP","BB"].includes(i.nhom)).sort((a,b)=>a.ma.localeCompare(b.ma)).map(i=>[i.ma,i.ten,i.dvt||"",coQD(i)?Number(i.quy_doi):"",coQD(i)?i.dv_dung:""])],[10,34,12,18,14]);
-  XLSX.writeFile(wb,"TucTacTea_Menu_"+today()+".xlsx")};
+  xuat(wb,"TucTacTea_Menu_"+today()+".xlsx")};
 const COT_MN={ma:["mamon","mamonpos","mamathang","masp","sku","ma"],ten:["tenmon","mon","tenmathang","mathang","tensanpham","ten"],nhom:["nhom","nhommon","danhmuc","loai"],gia:["giaban","giabanvnd","giamoi","giabanle","gia"],ban:["dangban","trangthai"]};
 const COT_CT={ma:["mamon","mamonpos"],ten:["tenmon","mon"],hma:["mahang","manguyenlieu","manl"],hten:["nguyenlieu","tennguyenlieu","tenhang"],luong:["luongcho1ly","dinhluong1mon","dinhluong1ly","dinhluong","luong","soluong"],dv:["donvi","dvt","dvtton"]};
 const COT_QD={ma:["mahang"],bang:["1donvikhobang","quydoi"],dv:["donvikhipha","donvipha"]};
@@ -1992,7 +2000,7 @@ $("nhXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   const p3=[["Chi tiết hàng nhập năm "+y],[],["Ngày nhập","Số phiếu","Nhà cung cấp","Nhóm","Mã","Tên hàng","Số lượng","Đơn vị","Hạn sử dụng"]];
   for(const p of ps)for(const l of p.dong||[])p3.push([D(p.ngay),p.so,p.ncc||"",l.nhom||"",l.ma,l.ten,Number(l.sl||0),l.dvt||"",l.hsd?D(l.hsd):""]);
   const ws3=XLSX.utils.aoa_to_sheet(p3,{cellDates:true,dateNF:"dd/mm/yyyy"});ws3["!cols"]=[12,18,22,6,10,30,10,8,12].map(w=>({wch:w}));ws3["!autofilter"]={ref:`A3:I${p3.length}`};
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws2,"Theo thang");XLSX.utils.book_append_sheet(wb,ws1,"Phieu nhap");XLSX.utils.book_append_sheet(wb,ws3,"Chi tiet hang");XLSX.writeFile(wb,`TucTacTea_NhapHang_${y}.xlsx`)};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws2,"Theo thang");XLSX.utils.book_append_sheet(wb,ws1,"Phieu nhap");XLSX.utils.book_append_sheet(wb,ws3,"Chi tiet hang");xuat(wb,`TucTacTea_NhapHang_${y}.xlsx`)};
 
 /* ---------- giá nhập gần nhất và nhà cung cấp gần nhất (từ phiếu Nhập hàng đã duyệt) ---------- */
 let giaMap=null,nccMap=null;
@@ -2040,7 +2048,7 @@ $("loiXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện E
   const L=R0+rows.length;aoa.push(["Cộng","","","","","",{t:"n",f:`SUM(G4:G${L})`},{t:"n",f:`SUM(H4:H${L})`},{t:"n",f:`SUM(I4:I${L})`},{t:"n",f:`SUM(J4:J${L})`}]);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[30,14,11,12,11,8,9,13,13,14].map(w=>({wch:w}));
   for(let n=R0+1;n<=L+1;n++){for(const c of"CDEHIJ"){const x=ws[c+n];if(x)x.z="#,##0"}const p=ws["F"+n];if(p)p.z="0%"}
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Loi lo mon");XLSX.writeFile(wb,`TucTacTea_LoiLo_${m}.xlsx`)};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Loi lo mon");xuat(wb,`TucTacTea_LoiLo_${m}.xlsx`)};
 
 /* ---------- thu chi ---------- */
 let tcRows=[];
@@ -2073,7 +2081,7 @@ $("tcXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   for(const r of rows)aoa.push([new Date(r.ngay+"T00:00:00"),r.loai==="thu"?"Thu":"Chi",tenNhom(r.nhom),r.ncc||"",Number(r.so_tien),HT[r.hinh_thuc]||"",r.ghi_chu||"",nm(r.nguoi)]);
   const L=3+rows.length;aoa.push([],["","","Tổng thu","",{t:"n",f:`SUMIFS(E4:E${L},B4:B${L},"Thu")`}],["","","Tổng chi (kể cả trả NCC)","",{t:"n",f:`SUMIFS(E4:E${L},B4:B${L},"Chi")`}],["","","Trong đó trả NCC","",{t:"n",f:`SUMIFS(E4:E${L},C4:C${L},"Trả nhà cung cấp")`}]);
   const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});ws["!cols"]=[12,9,22,18,13,13,30,14].map(w=>({wch:w}));for(let n=4;n<=L+4;n++){const x=ws["E"+n];if(x)x.z="#,##0"}
-  ws["!autofilter"]={ref:`A3:H${L}`};const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Thu chi");XLSX.writeFile(wb,`TucTacTea_ThuChi_${m}.xlsx`)};
+  ws["!autofilter"]={ref:`A3:H${L}`};const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Thu chi");xuat(wb,`TucTacTea_ThuChi_${m}.xlsx`)};
 
 /* ---------- công nợ nhà cung cấp ---------- */
 const nccK=n=>String(n||"").trim().toLowerCase();
@@ -2220,7 +2228,7 @@ $("datXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện E
     const L=5+xs.length;aoa.push(["","","Cộng","","","",{t:"n",f:`SUM(G6:G${L})`}]);
     const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[5,10,32,8,10,16,15,20].map(w=>({wch:w}));for(let r=6;r<=L+1;r++)for(const c of"FG"){const x=ws[c+r];if(x)x.z="#,##0"}
     let nm2=n.replace(/[\\/?*[\]:]/g," ").slice(0,28)||"NCC",k=2;while(dung.has(nm2))nm2=nm2.slice(0,26)+" "+k++;dung.add(nm2);XLSX.utils.book_append_sheet(wb,ws,nm2)}
-  XLSX.writeFile(wb,`TucTacTea_DatHang_${today()}.xlsx`)};
+  xuat(wb,`TucTacTea_DatHang_${today()}.xlsx`)};
 
 /* ---------- nhân sự: tạo tài khoản, vai trò, quyền ---------- */
 function qBox(chon,khoa,vai){return QNHOM.filter(([,ks])=>vai==="truong_ca"||!ks.includes("duyet")).map(([n,ks])=>`<div class="qn">${n}</div><div class="qg">${ks.map(k=>`<label class="q"><input type="checkbox" value="${k}" ${chon.includes(k)?"checked":""} ${khoa?"disabled":""}>${QL[k]}</label>`).join("")}</div>`).join("")}
@@ -2266,21 +2274,45 @@ $("staffList").addEventListener("click",async e=>{const b=e.target.closest("butt
     if(error||!data?.length)return toast(error?errMsg(error):"Không lưu được");toast("Đã lưu quyền cho "+(people.get(id)?.ten||""));return loadPeople()}
   if(b.dataset.pw){const f=document.querySelector(`[data-pwf="${CSS.escape(b.dataset.pw)}"]`);f.hidden=!f.hidden;if(!f.hidden)f.querySelector("input").focus();return}
   if(b.dataset.pwok){const id=b.dataset.pwok,i=b.parentElement.querySelector("input");if(i.value.length<6)return toast("Mật khẩu tối thiểu 6 ký tự");
-    b.disabled=true;try{await goiTK({hanh_dong:"mat_khau",id,mat_khau:i.value});i.value="";b.parentElement.hidden=true;toast("Đã đặt mật khẩu mới cho "+(people.get(id)?.ten||""))}catch(err){toast(err.message)}b.disabled=false}});
+    b.disabled=true;try{await goiTK({hanh_dong:"mat_khau",id,mat_khau:i.value});ghiTT("dat_lai_mk",people.get(id)?.ten||"");i.value="";b.parentElement.hidden=true;toast("Đã đặt mật khẩu mới cho "+(people.get(id)?.ten||""))}catch(err){toast(err.message)}b.disabled=false}});
 
-const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi"};
+const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi",don_dong:"Đóng đơn đặt",don_bo:"Món không giao",ten_sapo:"Tên Sapo",cai_dat_bc:"Giờ gửi báo cáo"};
+const TT_VIEC={dang_nhap:"Đăng nhập",xuat_excel:"Xuất file Excel",dat_lai_mk:"Đặt lại mật khẩu"};
+const NK_LOAI={"Phiếu":["phieu"],"Đơn đặt hàng":["don_dong","don_bo"],"Hàng hóa":["hang"],"Menu và công thức":["mon","cong_thuc","ten_sapo"],"Số ly và hộp khui":["ban_mon","hop_khui"],"Chốt ca":["chot_ca"],"Thu chi":["thu_chi"],"Nhân sự":["nguoi_dung"],"Cài đặt":["cai_dat_bc"]};
+const NK_COT={ten:"Tên",nhom:"Nhóm",dvt:"Đơn vị",ghi_chu:"Ghi chú",muc_toi_thieu:"Báo khi còn dưới",ma_vach:"Mã vạch",dv_dung:"Đơn vị khi pha",quy_doi:"Quy đổi",dung_sau_khui:"Khui dùng (ngày)",gia_nhap:"Giá nhập",gia:"Giá bán",dang_ban:"Đang bán",gio_ngay:"Giờ báo cáo ngày",gio_ky:"Giờ báo cáo tháng, năm",bat_ngay:"Gửi báo cáo ngày",bat_thang:"Gửi báo cáo tháng",bat_nam:"Gửi báo cáo năm"};
+const gtri=v=>v===true?"có":v===false?"không":v==null||v===""?"trống":Array.isArray(v)?v.join(", "):typeof v==="number"?fmtN(v):String(v);
+const doiGi=(c,m)=>!c||!m?"":Object.keys(NK_COT).filter(k=>k in m&&JSON.stringify(c[k])!==JSON.stringify(m[k])).map(k=>`${NK_COT[k]}: ${gtri(c[k])} → ${gtri(m[k])}`).join(" · ");
 function diff(r){if(r.bang==="phieu"&&r.hanh_dong==="UPDATE")return (ST[r.cu?.trang_thai]||"")+" → "+(ST[r.moi?.trang_thai]||"")+(r.moi?.ghi_chu_duyet?" · "+r.moi.ghi_chu_duyet:"");
   if(r.bang==="nguoi_dung"&&r.hanh_dong==="UPDATE"){const a=[];if(r.cu?.vai_tro!==r.moi?.vai_tro)a.push((ROLE[r.cu?.vai_tro]||"")+" → "+(ROLE[r.moi?.vai_tro]||""));
     if(JSON.stringify(r.cu?.quyen||[])!==JSON.stringify(r.moi?.quyen||[]))a.push("Quyền: "+((r.moi?.quyen||[]).map(k=>QL[k]||k).join(", ")||"không có"));return (r.moi?.ten?r.moi.ten+": ":"")+a.join(" · ")}
-  if(r.bang==="hang"||r.bang==="mon")return r.moi?.ten||r.cu?.ten||"";
+  if(r.bang==="hang"||r.bang==="mon")return [r.moi?.ten||r.cu?.ten,doiGi(r.cu,r.moi)].filter(Boolean).join(" · ");
+  if(r.bang==="cai_dat_bc")return doiGi(r.cu,r.moi);
+  if(r.bang==="ten_sapo")return (r.moi||r.cu)?.ten||"";
+  if(r.bang==="don_dong"||r.bang==="don_bo"){const x=r.moi||r.cu;return "Đơn "+(phieu.find(p=>p.id===x?.don_id)?.so||"")+(x?.k!=null?", dòng "+(x.k+1):"")+(x?.ly_do?" · "+x.ly_do:"")}
   if(r.bang==="cong_thuc"){const x=r.moi||r.cu;return `${x?.mon_ma}: ${items.get(x?.hang_ma)?.ten||x?.hang_ma} ${r.cu&&r.moi?fmtN(r.cu.luong)+" → ":""}${fmtN(x?.luong)}`}
   if(r.bang==="ban_mon"){const x=r.moi||r.cu;return `Ngày ${vnDate(x?.ngay)}: ${mons.get(x?.mon_ma)?.ten||x?.mon_ma} ${r.cu&&r.moi?r.cu.so_ly+" → ":""}${x?.so_ly} ly`}
   if(r.bang==="thu_chi"){const x=r.moi||r.cu;return `${x?.loai==="thu"?"Thu":"Chi"} ${tenNhom(x?.nhom)}${x?.ncc?" "+x.ncc:""}: ${money(x?.so_tien)}`}
   if(r.bang==="hop_khui"){const x=r.moi||r.cu;return `${items.get(x?.ma)?.ten||x?.ma}: ${HOP_TT[x?.trang_thai]||""}`}
   if(r.bang==="chot_ca"){const x=r.moi||r.cu;return "Ngày "+vnDate(x?.ngay)+": "+(r.cu&&r.moi?money(r.cu.tong)+" → ":"")+money(x?.tong)}if(r.bang==="phieu")return LOAI[(r.moi||r.cu)?.loai]||"";return""}
-async function loadLog(){const {data,error}=await sb.from("nhat_ky").select("*").order("id",{ascending:false}).limit(500);if(error)return toast(errMsg(error));
-  $("log").tBodies[0].innerHTML=data.length?data.map(r=>`<tr><td>${esc(vnTime(r.luc))}</td><td>${esc(r.nguoi?nm(r.nguoi):"Hệ thống")}</td><td>${ACT[r.hanh_dong]||esc(r.hanh_dong)} ${TBL[r.bang]||esc(r.bang)}</td><td>${esc(r.ban_ghi||(r.bang==="chot_ca"?vnDate((r.moi||r.cu)?.ngay):""))}</td><td>${esc(diff(r))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">Chưa có thay đổi.</td></tr>`}
-$("nkMore").onclick=loadLog;
+let nkDs=[],nkLan=0;
+const NK_TRANG=200;
+function ghiTT(viec,chiTiet){try{sb.rpc("ghi_thao_tac",{p_viec:viec,p_chi_tiet:chiTiet||null}).then(()=>{},()=>{})}catch(e){}}
+function xuat(wb,ten){XLSX.writeFile(wb,ten);ghiTT("xuat_excel",ten)}
+function nkChon(){const n=$("nkNguoi"),l=$("nkLoai"),gn=n.value,gl=l.value;
+  n.innerHTML='<option value="">Tất cả</option>'+[...people.values()].map(p=>`<option value="${p.id}">${esc(nm(p.id))}</option>`).join("");n.value=gn;
+  l.innerHTML='<option value="">Tất cả</option>'+[...Object.keys(NK_LOAI),...Object.values(TT_VIEC)].map(k=>`<option>${k}</option>`).join("");l.value=gl}
+async function loadLog(them){if(role!=="chu")return;const lan=++nkLan;if(them!==true){nkDs=[];nkChon()}
+  let q=sb.from("nhat_ky").select("*");
+  const n=$("nkNguoi").value,l=$("nkLoai").value,tu=$("nkTu").value,den=$("nkDen").value,viec=Object.keys(TT_VIEC).find(k=>TT_VIEC[k]===l);
+  if(n)q=q.eq("nguoi",n);
+  if(viec)q=q.eq("bang","thao_tac").eq("hanh_dong",viec);else if(l)q=q.in("bang",NK_LOAI[l]);
+  if(tu)q=q.gte("luc",tu+"T00:00:00+07:00");if(den)q=q.lte("luc",den+"T23:59:59.999+07:00");
+  if(them===true&&nkDs.length)q=q.lt("id",nkDs[nkDs.length-1].id);
+  const {data,error}=await q.order("id",{ascending:false}).limit(NK_TRANG);if(lan!==nkLan)return;if(error)return toast(errMsg(error));
+  nkDs=nkDs.concat(data);$("nkMore").hidden=data.length<NK_TRANG;
+  $("log").tBodies[0].innerHTML=nkDs.length?nkDs.map(r=>{const tt=r.bang==="thao_tac";return `<tr><td>${esc(vnTime(r.luc))}</td><td>${esc(r.nguoi?nm(r.nguoi):"Hệ thống")}</td><td>${tt?TT_VIEC[r.hanh_dong]||esc(r.hanh_dong):(ACT[r.hanh_dong]||esc(r.hanh_dong))+" "+(TBL[r.bang]||esc(r.bang))}</td><td>${esc(r.ban_ghi||(r.bang==="chot_ca"?vnDate((r.moi||r.cu)?.ngay):""))}</td><td>${esc(tt?"":diff(r))}</td></tr>`}).join(""):'<tr><td colspan="5" class="empty">Không có thao tác nào khớp bộ lọc.</td></tr>'}
+$("nkMore").onclick=()=>loadLog(true);
+for(const id of["nkNguoi","nkLoai","nkTu","nkDen"])$(id).addEventListener("change",()=>loadLog());
 
 
 /* ---------- doanh thu / chốt ca ---------- */
@@ -2354,7 +2386,7 @@ $("dtXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});
   for(let n=a;n<=T+2;n++){for(const c of"CDEFGHIJKOR"){const x=ws[c+n];if(x&&x.t==="n")x.z="#,##0"}const k=ws["P"+n];if(k)k.z="0%";if(n>T)for(const c of"LMN"){const x=ws[c+n];if(x)x.z="#,##0.0"}}
   ws["!cols"]=[12,5,13,15,11,15,12,12,11,13,15,10,9,9,11,7,9,11,16,36].map(w=>({wch:w}));ws["!autofilter"]={ref:`A${R0}:T${b}`};
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Doanh thu "+m);XLSX.writeFile(wb,"TucTacTea_DoanhThu_"+m+".xlsx")};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Doanh thu "+m);xuat(wb,"TucTacTea_DoanhThu_"+m+".xlsx")};
 
 /* ---------- thông báo đẩy ---------- */
 const FN=cfg.url+"/functions/v1/thong-bao";
@@ -2411,7 +2443,7 @@ $("xls").onclick=()=>{const rows=histRows();if(!rows.length)return toast("Không
   const ws=XLSX.utils.aoa_to_sheet([head,...data],{cellDates:true,dateNF:"dd/mm/yyyy"});
   ws["!cols"]=[12,9,16,18,16,18,22,10,30,9,7,12,14,12,11,16,18,40].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:R"+(data.length+1)};
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Phieu kho");
-  XLSX.writeFile(wb,"TucTacTea_PhieuKho_"+($("fM").value||today())+".xlsx")};
+  xuat(wb,"TucTacTea_PhieuKho_"+($("fM").value||today())+".xlsx")};
 
 sb.auth.getSession().then(({data})=>{if(!data.session){$("login").hidden=false;setMode("dn")}});
 }

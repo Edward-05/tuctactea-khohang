@@ -156,3 +156,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Giao diện giống trang Chấm công
 - Máy tính: menu bên trái theo nhóm, đầu trang cố định, chỉ phần nội dung cuộn. Điện thoại: đầu trang và menu đáy cố định, nút Thêm mở bảng ô vuông.
+
+### Lịch sử thao tác (chỉ chủ quán)
+- Chạy `supabase/018_lich_su_thao_tac.sql`. Ghi mọi thay đổi dữ liệu, đăng nhập, xuất Excel, đặt lại mật khẩu; chỉ vai trò chủ đọc được (RLS).
