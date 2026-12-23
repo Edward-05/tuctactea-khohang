@@ -128,3 +128,10 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Sapo không cung cấp API nên số bán lấy từ file. Doanh thu → Chốt ca → **Nhập file Sapo** đọc file Excel của Sapo FnB (Báo cáo mặt hàng, loại Mặt hàng bán chạy, 1 ngày) và điền số ly từng món. Bấm Lưu chốt ca mới ghi vào `ban_mon`.
 - Bảng `ten_sapo` nhớ tên trên Sapo ứng với món nào (`mon_ma` null = không tính ly, vd topping). Khóa là tên + đơn vị đã bỏ dấu.
 - Kho → **Kiểm kê**: tải file để đếm, nhập file đã đếm, xem chênh lệch rồi gửi phiếu KK chờ duyệt. Mỗi dòng phiếu KK lưu thêm `dong[].he_thong` (số máy đang ghi lúc gửi) để theo dõi thiếu, dư qua từng lần.
+
+### 014_menu.sql: mục Menu (giá bán, món, công thức)
+- Menu và giá bán: sửa giá ngay trong bảng, thêm món (mã tự đặt M001…), bật tắt món. Công thức món: lượng cho 1 ly, giá vốn tính ngay khi gõ.
+- Một file Excel cho tất cả: trang `Menu`, `Cong thuc`, `Nguyen lieu` (quy đổi 1 chai = ? ml). Nhập file có bước xem trước. Món nào có một dòng công thức lỗi thì bỏ cả công thức món đó.
+- Mọi lần lưu đi qua hàm `luu_menu` (một giao dịch, có lỗi thì không lưu gì).
+- `gia_mon` và `cong_thuc_ls` nhớ giá và công thức theo ngày hiệu lực; `kho_dong` trừ kho theo công thức của ngày bán. Tick "Công thức cũ bị ghi sai" (`p_ca_cu`) thì tính lại cả ngày trước.
+- Hàng đơn vị kg / lít tự có quy đổi 1000 g / 1000 ml.
