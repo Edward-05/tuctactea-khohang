@@ -153,3 +153,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 ### 017: chỉnh giờ gửi báo cáo
 - Chạy `supabase/017_gio_bao_cao.sql` trong SQL Editor. Chủ quán, quản lý chỉnh ở tab Tài khoản > Giờ gửi báo cáo.
 - Lịch 5 phút `bao-cao-theo-gio` thay 3 lịch giờ cố định. Báo cáo ngày chọn trong 05:00–23:45.
+
+### Giao diện giống trang Chấm công
+- Máy tính: menu bên trái theo nhóm, đầu trang cố định, chỉ phần nội dung cuộn. Điện thoại: đầu trang và menu đáy cố định, nút Thêm mở bảng ô vuông.
