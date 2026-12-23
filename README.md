@@ -145,3 +145,7 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 ### 016_don_mon.sql: chờ hay đóng từng món thiếu
 - `don_bo` (đơn, dòng `k`): món không chờ giao nữa. Chọn khi nhận hàng (`nhan_hang(..., p_bo)`) hoặc bấm ở danh sách đơn. Chủ và quản lý mở lại được. Phiếu nhập bị từ chối thì món mở lại.
 - `don_dong` vẫn dùng cho nút Đóng cả đơn.
+
+### Nhập phiếu từ Excel: mẫu 02-VT và hàng mới
+- Đọc được phiếu xuất kho 02-VT của nhà cung cấp (NCC, ngày, số phiếu ở đầu file; lấy cột Tổng đã gồm VAT). Tự chọn loại Đặt hàng.
+- Hàng chưa có trong danh mục: chủ quán, quản lý thêm luôn ở bước xem trước (mã lấy theo file, không cần mã vạch).

@@ -490,7 +490,7 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
       <details class="imp" id="imp">
         <summary>Nhập phiếu từ file Excel <span class="meta">(có sẵn file mẫu)</span></summary>
         <div class="impb">
-          <p class="meta" style="margin:0 0 8px">Chọn loại phiếu ở dưới trước (Nhập hàng, Kiểm kê…). Mỗi nhóm dòng cùng <b>Ngày + Nhà cung cấp + Số chứng từ</b> thành một phiếu riêng. Hàng được nhận ra theo <b>Mã hàng</b>, <b>Mã vạch</b> hoặc đúng <b>Tên hàng</b> trong danh mục. Phiếu nhập từ file vẫn phải chờ duyệt như phiếu gõ tay.</p>
+          <p class="meta" style="margin:0 0 8px">Chọn loại phiếu ở dưới trước (Nhập hàng, Kiểm kê…). Mỗi nhóm dòng cùng <b>Ngày + Nhà cung cấp + Số chứng từ</b> thành một phiếu riêng. Hàng được nhận ra theo <b>Mã hàng</b> hoặc đúng <b>Tên hàng</b> (mã vạch không bắt buộc). Hàng chưa có thì chủ quán, quản lý thêm luôn được ở bước xem trước. Đọc được cả <b>phiếu xuất kho (mẫu 02-VT)</b> của nhà cung cấp. Phiếu nhập từ file vẫn phải chờ duyệt như phiếu gõ tay.</p>
           <div class="row" style="margin-top:0"><button type="button" id="impMau">Tải file mẫu</button><label class="filebtn pri">Chọn file Excel / CSV<input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden></label></div>
           <div id="impXem"></div>
         </div>
@@ -555,7 +555,7 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
     <div class="pane" id="pDon">
     <p class="help"><b>1.</b> Ghi đơn: hàng gì, bao nhiêu, giá bao nhiêu. <b>2.</b> Hàng giao tới, bấm <b>Nhận hàng</b> rồi đếm. <b>3.</b> Bấm xác nhận, kho tự cộng đúng <b>số thực nhận</b>. Đơn chưa nhận thì chưa cộng vào kho.</p>
     <div id="nhanBox"></div>
-    <div class="datbar"><button class="pri" id="donMoi" type="button">+ Đơn đặt hàng mới</button><select id="donLoc" aria-label="Lọc đơn" style="width:auto"><option value="">Đơn đang chờ giao</option><option value="all">Tất cả đơn</option></select><span class="meta" id="donMeta"></span></div>
+    <div class="datbar"><button class="pri" id="donMoi" type="button">+ Đơn đặt hàng mới</button><button id="donFile" type="button">Nhập đơn từ file Excel</button><select id="donLoc" aria-label="Lọc đơn" style="width:auto"><option value="">Đơn đang chờ giao</option><option value="all">Tất cả đơn</option></select><span class="meta" id="donMeta"></span></div>
     <div id="donDs"></div>
     </div>
 
@@ -1252,38 +1252,71 @@ function ngayTu(v){if(v==null||v==="")return "";if(v instanceof Date)return v.ge
   const t=String(v).trim();let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+pad(+m[2])+"-"+pad(+m[1])}
   m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);return m?m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]):"?"}
 const soTu=v=>typeof v==="number"?v:num(v);
+/* Mẫu phiếu xuất kho 02-VT của nhà cung cấp: tiêu đề 2 dòng, ngày và số phiếu nằm phía trên bảng. */
+const dvChuan=v=>{const t=String(v??"").trim(),k=boDau(t);return k==="gram"||k==="gam"||k==="g"?"g":k==="ml"?"ml":k==="cai"?"cái":t.toLowerCase()};
+function nhomDoan(ten){const t=" "+String(ten).normalize("NFC").toLowerCase()+" ";
+  if(/giấy in|khăn|nước rửa|nước lau/.test(t))return "TPH";
+  if(/^ (ly|li|nắp|muỗng|ống hút|túi (đơn|đôi)|hộp topping|cup|note|tem|băng keo|thùng|cuộn màng|giấy)[ ,]/.test(t))return "BB";
+  if(/ tc |trân châu|pudding|thạch|sương sáo|rau câu/.test(t))return "TP";
+  return "NL"}
+function maHang(goc,daDung){const co=m=>items.has(m)||daDung.has(m);let m=String(goc||"").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"");
+  if(!m||co(m)){let k=0;do m="HH"+String(++k).padStart(3,"0");while(co(m))}daDung.add(m);return m}
 $("impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
   if(loai==="HD")return toast("Phiếu Hủy đơn POS không nhập từ file. Chọn loại phiếu khác ở dưới.");
   let rows;try{const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""})}
   catch(err){return toast("Không đọc được file: "+err.message)}
-  let h=-1,col={};
-  for(let r=0;r<Math.min(rows.length,15)&&h<0;r++){const c={};rows[r].forEach((x,j)=>{const k=boDau(x);for(const [n,al] of Object.entries(COT))if(c[n]==null&&al.includes(k))c[n]=j});
-    if(c.sl!=null&&(c.ma!=null||c.ten!=null||c.vach!=null)){h=r;col=c}}
-  if(h<0)return toast("Không thấy dòng tiêu đề. File cần có cột Số lượng và một trong các cột Mã hàng / Mã vạch / Tên hàng (xem file mẫu).");
-  const g=(r,n)=>col[n]==null?"":r[col[n]],nhom=new Map();let n=0;
-  for(const r of rows.slice(h+1)){if(r.every(x=>x===""||x==null))continue;if(++n>3000)break;
-    const ma=String(g(r,"ma")).trim(),vach=String(g(r,"vach")).trim(),ten=String(g(r,"ten")).trim();
-    const i=(ma&&items.get(ma.toUpperCase()))||byVach(vach)||(ten&&[...items.values()].find(x=>x.ten.toLowerCase()===ten.toLowerCase()));
-    const sl=soTu(g(r,"sl")),ngay=ngayTu(g(r,"ngay"))||$("ngay").value||today(),hsd=ngayTu(g(r,"hsd")),ncc=String(g(r,"ncc")).trim()||(loai==="NH"||loai==="TR"||loai==="DH"?$("ncc").value.trim():""),ct=String(g(r,"ct")).trim();
-    const loi=!i?"Không có trong danh mục":ngay==="?"?"Ngày không đọc được":(loai!=="KK"&&!(sl>0))||(loai==="KK"&&!(sl>=0))||String(g(r,"sl")).trim()===""?"Số lượng không hợp lệ":hsd==="?"?"HSD không đọc được":"";
-    const k=ngay+"|"+ncc+"|"+ct;if(!nhom.has(k))nhom.set(k,{ngay,ncc,ct,dong:[],tien:0});const p=nhom.get(k);
-    const tt=soTu(g(r,"tien"))||0,dg=soTu(g(r,"dg"))||(tt>0&&sl>0?Math.round(tt/sl*100)/100:0);if(!loi)p.tien+=tt||dg*sl||0;p.dong.push({i,ma:ma||vach,ten:i?.ten||ten,sl,dg,dvt:i?.dvt||String(g(r,"dvt")),hsd:hsd==="?"?"":hsd,gc:String(g(r,"gc")).trim(),loi})}
-  impData={ten:f.name,ds:[...nhom.values()]};renderImp()};
+  let h=-1,col={},vt=false;
+  for(let r=0;r<Math.min(rows.length,30)&&h<0;r++){const c={};let la=false;rows[r].forEach((x,j)=>{const k=boDau(x);
+      if(k.startsWith("tennhanhieu")){c.ten=j;la=true}else if(k==="maso")c.ma??=j;else if(k==="stt")c.stt??=j;
+      for(const [n,al] of Object.entries(COT))if(c[n]==null&&al.includes(k))c[n]=j});
+    if(c.sl!=null&&(c.ma!=null||c.ten!=null||c.vach!=null)){h=r;col=c;vt=la&&c.stt!=null}}
+  if(h<0)return toast("Không thấy dòng tiêu đề. File cần có cột Số lượng và cột Tên hàng hoặc Mã hàng (xem file mẫu).");
+  let dau={ncc:"",ngay:"",ct:""};
+  if(vt){(rows[h+1]||[]).forEach((x,j)=>{const k=boDau(x);if(k==="dongia")col.dg=j;else if(k==="thanhtien")col.tien=j;else if(k==="tong")col.tong=j});
+    dau.ncc=String(rows[0]?.find(x=>String(x).trim())||"").trim();
+    const tren=rows.slice(0,h).flat().map(x=>String(x).normalize("NFC"));
+    for(const t of tren){const d=t.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/i);if(d&&!dau.ngay&&!/thông tư/i.test(t))dau.ngay=d[3]+"-"+pad(+d[2])+"-"+pad(+d[1]);
+      const so=t.match(/^\s*số\s*:\s*(\S+)/i);if(so&&!dau.ct)dau.ct=so[1]}
+    if(loai!=="DH"){loai="DH";renderLoai()}}
+  const g=(r,n)=>col[n]==null?"":r[col[n]],nhom=new Map(),daDung=new Set(),moiTheoTen=new Map();let n=0;
+  for(const r of rows.slice(h+1)){if(r.every(x=>x===""||x==null))continue;if(vt&&!/^\d+$/.test(String(g(r,"stt")).trim()))continue;if(++n>3000)break;
+    const ma=String(g(r,"ma")).trim(),vach=String(g(r,"vach")).trim(),ten=String(g(r,"ten")).trim().replace(/\s+/g," ");
+    const i=(ma&&(items.get(ma.toUpperCase())||items.get(ma.toUpperCase().replace(/[^A-Z0-9_-]+/g,"-"))))||byVach(vach)||(ten&&[...items.values()].find(x=>x.ten.toLowerCase()===ten.toLowerCase()));
+    let sl=soTu(g(r,"sl")),dvt=dvChuan(g(r,"dvt")),loiDv="";const tt=soTu(g(r,"tong"))||soTu(g(r,"tien"))||0;let dg=col.tong!=null?0:soTu(g(r,"dg"))||0;
+    if(vt&&i&&dvt&&i.dvt&&dvChuan(i.dvt)!==dvt){const k=dvChuan(i.dvt);if((dvt==="g"&&k==="kg")||(dvt==="ml"&&k==="lít")){sl/=1000;dg*=1000}else loiDv=`Đơn vị trong file là ${dvt}, trong kho là ${i.dvt}`}
+    if(!dg&&tt>0&&sl>0)dg=Math.round(tt/sl*10000)/10000;
+    const ngay=ngayTu(g(r,"ngay"))||dau.ngay||$("ngay").value||today(),hsd=ngayTu(g(r,"hsd")),ncc=String(g(r,"ncc")).trim()||dau.ncc||(loai==="NH"||loai==="TR"||loai==="DH"?$("ncc").value.trim():""),ct=String(g(r,"ct")).trim()||dau.ct;
+    const loi=ngay==="?"?"Ngày không đọc được":(loai!=="KK"&&!(sl>0))||(loai==="KK"&&!(sl>=0))||String(g(r,"sl")).trim()===""?"Số lượng không hợp lệ":hsd==="?"?"HSD không đọc được":loiDv||(!i?"Không có trong danh mục":"");
+    let moi=null;if(loi==="Không có trong danh mục"&&ten&&!ten.startsWith("(")){const k=ten.toLowerCase();moi=moiTheoTen.get(k);
+      if(!moi){moi={ma:maHang(ma,daDung),ten,nhom:nhomDoan(ten),dvt:dvt||null};moiTheoTen.set(k,moi)}}
+    const k=ngay+"|"+ncc+"|"+ct;if(!nhom.has(k))nhom.set(k,{ngay,ncc,ct,dong:[]});
+    nhom.get(k).dong.push({i,moi,ma:ma||vach,ten:i?.ten||ten,sl,dg,tt:tt||dg*sl||0,dvt:i?.dvt||dvt,hsd:hsd==="?"?"":hsd,gc:String(g(r,"gc")).trim(),loi})}
+  impData={ten:f.name,vt,themMoi:true,ds:[...nhom.values()]};renderImp()};
 function renderImp(){const d=impData;if(!d){$("impXem").innerHTML="";return}
-  const tot=d.ds.reduce((a,p)=>a+p.dong.length,0),bad=d.ds.reduce((a,p)=>a+p.dong.filter(x=>x.loi).length,0),gui=d.ds.filter(p=>p.dong.some(x=>!x.loi));
-  $("impXem").innerHTML=`<p style="margin:12px 0 0"><b>${esc(d.ten)}</b>: ${tot} dòng → <b>${gui.length} phiếu ${esc(LOAI[loai])}</b>. ${bad?`<span style="color:var(--no)"><b>${bad} dòng lỗi sẽ bị bỏ qua</b> (sửa file rồi chọn lại nếu cần).</span>`:"Tất cả các dòng đều khớp."}</p>`+
-    d.ds.map((p,k)=>`<div class="impp c-${loai}" style="border-left-color:var(--c)"><div class="hd">Phiếu ${k+1} · ${vnDate(p.ngay)}${p.ncc?" · "+esc(p.ncc):""}${p.ct?" · CT "+esc(p.ct):""} · ${p.dong.length} dòng${p.tien?" · "+money(p.tien):""}</div>
-      <div class="scroll"><table class="stack"><thead><tr><th>Kiểm tra</th><th>Mã</th><th>Hàng</th><th class="n">SL</th>${loai==="NH"||loai==="DH"?'<th class="n">Giá</th>':""}${loai==="NH"?"<th>HSD</th>":""}<th>Ghi chú</th></tr></thead><tbody>${p.dong.map(x=>`<tr><td class="${x.loi?"bad":"okk"}">${x.loi?esc(x.loi):"Khớp"}</td><td>${esc(x.i?.ma||x.ma)}</td><td>${esc(x.ten)}</td><td class="n">${fmtN(x.sl)} ${esc(x.dvt)}</td>${loai==="NH"||loai==="DH"?`<td class="n">${x.dg?fmtN(x.dg):""}</td>`:""}${loai==="NH"?`<td>${vnDate(x.hsd)}</td>`:""}<td>${esc(x.gc)}</td></tr>`).join("")}</tbody></table></div></div>`).join("")+
+  const duocThem=isAdmin()&&["NH","DH","KK"].includes(loai),them=x=>!!x.moi&&duocThem&&d.themMoi,duoc=x=>!x.loi||them(x);
+  const all=d.ds.flatMap(p=>p.dong),bad=all.filter(x=>!duoc(x)).length,gui=d.ds.filter(p=>p.dong.some(duoc)),moi=new Set(all.filter(x=>x.moi).map(x=>x.moi)),tongP=p=>Math.round(p.dong.filter(duoc).reduce((a,x)=>a+x.tt,0));
+  const gia=loai==="NH"||loai==="DH",tong=gui.reduce((a,p)=>a+tongP(p),0);
+  $("impXem").innerHTML=`<p style="margin:12px 0 0"><b>${esc(d.ten)}</b>: ${all.length} dòng → <b>${gui.length} phiếu ${esc(LOAI[loai])}</b>${gia&&tong?`, tổng <b>${fmtM(tong)}</b>${d.vt?" (đã gồm VAT)":""}`:""}. ${bad?`<span style="color:var(--no)"><b>${bad} dòng sẽ bị bỏ qua</b>.</span>`:"Dòng nào cũng nhập được."}</p>`+
+    (moi.size&&duocThem?`<label class="q" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="impThem" ${d.themMoi?"checked":""} style="width:18px;height:18px">Thêm <b>${moi.size} hàng mới</b> vào Hàng hóa (chưa cần mã vạch, thêm sau được). Xem cột Nhóm, sai thì chọn lại.</label>`:moi.size?`<p class="meta">Có ${moi.size} hàng chưa có trong Hàng hóa. Nhờ chủ quán hoặc quản lý nhập file này để thêm hàng.</p>`:"")+
+    d.ds.map((p,k)=>`<div class="impp c-${loai}" style="border-left-color:var(--c)"><div class="hd">Phiếu ${k+1} · ${vnDate(p.ngay)}${p.ncc?" · "+esc(p.ncc):""}${p.ct?" · CT "+esc(p.ct):""} · ${p.dong.length} dòng${gia&&tongP(p)?" · "+fmtM(tongP(p)):""}</div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Kiểm tra</th><th>Mã</th><th>Hàng</th><th>Nhóm</th><th class="n">SL</th>${gia?'<th class="n">Giá 1 đơn vị</th><th class="n">Thành tiền</th>':""}${loai==="NH"?"<th>HSD</th>":""}<th>Ghi chú</th></tr></thead><tbody>${p.dong.map(x=>`<tr><td class="${duoc(x)?"okk":"bad"}">${them(x)?"Hàng mới":x.loi?esc(x.loi):"Khớp"}</td><td>${esc(x.i?.ma||x.moi?.ma||x.ma)}</td><td>${esc(x.ten)}</td><td>${them(x)?`<select data-moi="${esc(x.moi.ma)}" aria-label="Nhóm ${esc(x.ten)}">${Object.entries(GROUPS).map(([v,t])=>`<option value="${v}" ${v===x.moi.nhom?"selected":""}>${v} · ${t}</option>`).join("")}</select>`:tag(x.i?.nhom||x.moi?.nhom)}</td><td class="n">${fmtN(x.sl)} ${esc(x.dvt)}</td>${gia?`<td class="n">${x.dg?fmtN(x.dg):""}</td><td class="n">${x.tt?fmtN(Math.round(x.tt)):""}</td>`:""}${loai==="NH"?`<td>${vnDate(x.hsd)}</td>`:""}<td>${esc(x.gc)}</td></tr>`).join("")}</tbody></table></div></div>`).join("")+
     `<div class="row"><button class="pri" id="impGui" ${gui.length?"":"disabled"}>${loai==="DH"&&role==="chu"?`Ghi ${gui.length} đơn đặt hàng`:`Gửi ${gui.length} phiếu chờ duyệt`}</button><button type="button" id="impHuy">Hủy</button></div>`;
+  const cb=$("impThem");if(cb)cb.onchange=()=>{d.themMoi=cb.checked;renderImp()};
+  for(const sel of $("impXem").querySelectorAll("select[data-moi]"))sel.onchange=()=>{const x=all.find(y=>y.moi?.ma===sel.dataset.moi);x.moi.nhom=sel.value;for(const o of $("impXem").querySelectorAll("select[data-moi]"))if(o.dataset.moi===sel.dataset.moi)o.value=sel.value};
   $("impHuy").onclick=()=>{impData=null;renderImp()};
-  $("impGui").onclick=async()=>{const ps=gui.map(p=>{const ok=p.dong.filter(x=>!x.loi);
-      return {loai,ngay:p.ngay,ncc:(loai==="NH"||loai==="TR"||loai==="DH")?p.ncc||null:null,ma_don:null,tien:(loai==="NH"||loai==="TR"||loai==="DH")?p.tien:0,
-        dong:ok.map(x=>{const l={ma:x.i.ma,ten:x.i.ten,nhom:x.i.nhom,dvt:x.i.dvt||"",sl:x.sl,ghi_chu:x.gc};if(loai==="NH"&&x.hsd)l.hsd=x.hsd;if((loai==="NH"||loai==="DH")&&x.dg>0)l.don_gia=x.dg;return l}),
+  $("impGui").onclick=async()=>{$("impGui").disabled=true;
+    const hm=[...new Set(gui.flatMap(p=>p.dong).filter(them).map(x=>x.moi))].filter(m=>!items.has(m.ma));
+    if(hm.length){const {error}=await sb.from("hang").insert(hm.map(m=>({ma:m.ma,ten:m.ten,nhom:m.nhom,dvt:m.dvt})));
+      if(error){$("impGui").disabled=false;return toast("Chưa thêm được hàng mới: "+errMsg(error))}await loadItems()}
+    const ps=gui.map(p=>{const ok=p.dong.filter(duoc);
+      return {loai,ngay:p.ngay,ncc:(loai==="NH"||loai==="TR"||loai==="DH")?p.ncc||null:null,ma_don:null,tien:(loai==="NH"||loai==="TR"||loai==="DH")?tongP(p):0,
+        dong:ok.map(x=>{const i=x.i||x.moi,l={ma:i.ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",sl:x.sl,ghi_chu:x.gc};if(loai==="NH"&&x.hsd)l.hsd=x.hsd;if(gia&&x.dg>0)l.don_gia=x.dg;return l}),
         ghi_chu:`Nhập từ file ${d.ten}${p.ct?" · Chứng từ "+p.ct:""}`,so:loai+"-"+p.ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}});
     if(loai==="KK")for(const p of ps)kemSoMay(p.dong,p.ngay);
-    $("impGui").disabled=true;const {error}=await sb.from("phieu").insert(ps);
+    const {error}=await sb.from("phieu").insert(ps);
     if(error){$("impGui").disabled=false;return toast("Chưa gửi được: "+errMsg(error))}
-    toast(loai==="DH"&&role==="chu"?`Đã ghi ${ps.length} đơn đặt hàng`:`Đã gửi ${ps.length} phiếu, đang chờ duyệt`);impData=null;renderImp();$("imp").open=false;loadPhieu()}}
+    const don=loai==="DH";toast((don&&role==="chu"?`Đã ghi ${ps.length} đơn đặt hàng`:`Đã gửi ${ps.length} phiếu, đang chờ duyệt`)+(hm.length?`, thêm ${hm.length} hàng mới`:""));impData=null;renderImp();$("imp").open=false;loadPhieu();loadTon();
+    if(don){moTab("tkTabs","pDon");location.hash="ton-kho"}}}
 $("impMau").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
   const t=today(),ws=XLSX.utils.aoa_to_sheet([["Ngày","Nhà cung cấp","Số chứng từ","Mã hàng","Mã vạch","Tên hàng","Số lượng","ĐVT","Hạn sử dụng","Đơn giá","Thành tiền","Ghi chú"],
     [new Date(t+"T00:00:00"),"Autoshop","HD0001","","","(gõ mã, mã vạch hoặc đúng tên hàng)",1000,"g",new Date(Date.now()+180*864e5),250,250000,""]],{cellDates:true,dateNF:"dd/mm/yyyy"});
@@ -1907,7 +1940,7 @@ function donInfo(p){const lan=phieu.filter(x=>x.don_id===p.id&&x.trang_thai!=="t
   return {p,lan,dong,kin,tt,mo:tt==="giao"||tt==="mot"}}
 const donAll=()=>phieu.filter(p=>p.loai==="DH").map(donInfo);
 function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.filter(o=>o.mo),loc=$("donLoc").value,ds=all.filter(o=>loc||o.mo||o.tt==="cho").sort((a,b)=>b.mo-a.mo||(a.mo?a.p.ngay.localeCompare(b.p.ngay):b.p.ngay.localeCompare(a.p.ngay)));
-  $("nDon").hidden=!mo.length;$("nDon").textContent=mo.length;$("donMoi").hidden=!coQ("DH");
+  $("nDon").hidden=!mo.length;$("nDon").textContent=mo.length;$("donMoi").hidden=$("donFile").hidden=!coQ("DH");
   const tien=mo.reduce((a,o)=>a+o.dong.reduce((x,l)=>x+l.con*(l.don_gia||0),0),0);$("donMeta").textContent=mo.length?`${mo.length} đơn chờ giao`+(tien?`, hàng chưa giao trị giá ${fmtM(Math.round(tien))}`:""):"";
   $("donDs").innerHTML=ds.length?ds.map(o=>{const {p}=o,[c,t]=DON_TT[o.tt],n=Math.round((new Date(today())-new Date(p.ngay))/864e5),G=o.dong.some(l=>l.don_gia),cd=o.lan.filter(x=>x.trang_thai==="cho").length;
     return `<div class="datg don"><div class="hd"><b>${esc(p.ncc||"Chưa ghi nhà cung cấp")}</b><span class="st ${c}">${t}</span><span class="meta">${esc(p.so)} · đặt ngày ${vnDate(p.ngay)}${o.mo&&n>0?`, đã ${n} ngày`:""} · ${esc(nm(p.nguoi_gui))}</span></div>
@@ -1918,6 +1951,7 @@ function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.fil
     :`<p class="empty">${loc?"Chưa có đơn đặt hàng nào.":"Không có đơn nào đang chờ giao."}</p>`}
 $("donLoc").onchange=renderDon;
 $("donMoi").onclick=()=>{loai="DH";renderLoai();location.hash="gui"};
+$("donFile").onclick=()=>{loai="DH";renderLoai();location.hash="gui";$("imp").open=true;$("impFile").click()};
 let hoiDong="";
 $("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
   if(D.mbo||D.mmo){const k=+D.k,khoa=p.id+"|"+k;
