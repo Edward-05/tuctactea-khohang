@@ -141,3 +141,7 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Kho > Đơn đặt hàng: chờ giao, giao còn thiếu, đã nhận đủ, đã đóng. Bấm Nhận hàng, ghi số thực nhận, giá, hạn dùng rồi xác nhận.
 - Hàm `nhan_hang` tạo phiếu `NH` nối với đơn (`phieu.don_id`, `dong[].k` = thứ tự dòng trong đơn). Chủ quán xác nhận thì vào kho ngay; người khác thì chờ duyệt. Hai người cùng nhận một đơn thì người sau bị chặn (`p_lan`).
 - `don_dong`: đơn không chờ giao nữa. Phiếu nhập bị từ chối thì đơn mở lại.
+
+### 016_don_mon.sql: chờ hay đóng từng món thiếu
+- `don_bo` (đơn, dòng `k`): món không chờ giao nữa. Chọn khi nhận hàng (`nhan_hang(..., p_bo)`) hoặc bấm ở danh sách đơn. Chủ và quản lý mở lại được. Phiếu nhập bị từ chối thì món mở lại.
+- `don_dong` vẫn dùng cho nút Đóng cả đơn.
