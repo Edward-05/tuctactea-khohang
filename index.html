@@ -563,6 +563,24 @@ table.vt td:first-child{text-wrap:balance}
   #view .ky .seg{display:grid;grid-template-columns:1fr 1fr;width:100%}
   .nscols table th{font-size:11px;padding:6px 3px;white-space:nowrap}.nscols table td{padding:6px 4px}
 }
+
+/* Mũi tên ô chọn nằm cách viền; chữ không sát mép ô */
+select{-webkit-appearance:none;appearance:none;padding-right:38px!important;text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:12px 8px!important}
+input[type=date],input[type=month]{padding-right:12px}
+input,select,textarea{padding-left:12px}
+#view td.empty{padding:14px!important}
+.sapoHd>:not(summary){padding-left:14px;padding-right:14px}
+#gui .side .lns :is(th,td):first-child{padding-left:8px!important}#gui .side .lns :is(th,td):last-child{padding-right:8px!important}#gui .side .lns :is(th,td){padding-left:2px;padding-right:2px}
+#view .scroll table:not(.cardtbl) :is(th,td):first-child{padding-left:10px}#view .scroll table:not(.cardtbl) :is(th,td):last-child{padding-right:10px}
+@media(min-width:761px){#view #dt :is(th,td){padding-left:3px;padding-right:3px}#view #dt :is(th,td):first-child{padding-left:10px}#view #dt{font-size:11.3px}}
+@media(max-width:760px){
+  .kpi b{white-space:normal}
+  #view .filters>div:has(input[placeholder],#tkHide){grid-column:1/-1}
+  #view #mnLs td:has(>b){grid-column:1/-1}#view #mnLs td>b{white-space:normal}
+  table.vt :is(th,td){padding-left:5px!important;padding-right:5px!important}table.vt{font-size:11px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -676,7 +694,7 @@ table.vt td:first-child{text-wrap:balance}
     <div class="filters">
       <div><label for="tkQ">Tìm hàng</label><div class="inbtn"><input id="tkQ" placeholder="mã, tên hoặc mã vạch"><button type="button" id="tkScan" class="scanbtn" aria-label="Quét mã vạch để tìm"></button></div></div>
       <div><label for="tkG">Nhóm</label><select id="tkG"><option value="">Tất cả</option></select></div>
-      <div><label for="tkHide">Hiện</label><select id="tkHide"><option value="">Tất cả mặt hàng</option><option value="1" selected>Ẩn hàng chưa từng nhập</option></select></div>
+      <div><label for="tkHide">Hiện</label><select id="tkHide"><option value="">Tất cả mặt hàng</option><option value="1" selected>Ẩn hàng chưa nhập</option></select></div>
       <div><button id="tkXls" class="pri" style="width:100%">Xuất Excel tồn kho</button></div>
     </div>
     <p class="meta" id="tkMeta" style="margin:-4px 0 10px"></p>
@@ -734,7 +752,7 @@ table.vt td:first-child{text-wrap:balance}
     <p class="help">Tổng hợp từ các phiếu <b>Nhập hàng đã duyệt</b>. Chọn năm, bấm vào một tháng để xem chi tiết từng ngày nhập.</p>
     <div class="filters">
       <div><label for="nhNam">Năm</label><select id="nhNam"></select></div>
-      <div><label for="nhQ">Tìm</label><input id="nhQ" placeholder="tên hàng, nhà cung cấp, số phiếu"></div>
+      <div><label for="nhQ">Tìm</label><input id="nhQ" placeholder="hàng, NCC, số phiếu"></div>
       <div><button id="nhXls" class="pri" style="width:100%">Xuất Excel nhập hàng</button></div>
     </div>
     <div class="kpi" id="nhKpi"></div>
@@ -782,7 +800,7 @@ table.vt td:first-child{text-wrap:balance}
           <div class="grid">
             <div><label for="ccGrab">GrabFood (₫)</label><input id="ccGrab" inputmode="numeric" placeholder="0" class="m"></div>
             <div><label for="ccShopee">ShopeeFood (₫)</label><input id="ccShopee" inputmode="numeric" placeholder="0" class="m"></div>
-            <div><label for="ccAppK">App khác (₫)</label><input id="ccAppK" inputmode="numeric" placeholder="Be, Xanh SM… 0" class="m"></div>
+            <div><label for="ccAppK">App khác (₫)</label><input id="ccAppK" inputmode="numeric" placeholder="Be, Xanh SM" class="m"></div>
             <div><label for="ccDonA">Số đơn qua app</label><input id="ccDonA" inputmode="numeric" placeholder="0"></div>
           </div>
           <div class="sub"><span>Tổng app</span><b id="ccAP">0 ₫</b></div>
@@ -800,7 +818,7 @@ table.vt td:first-child{text-wrap:balance}
           <div><label for="ccHuy">Số đơn hủy</label><input id="ccHuy" inputmode="numeric" placeholder="0"></div>
           <div><label for="ccTienHuy">Giá trị đơn hủy (₫)</label><input id="ccTienHuy" inputmode="numeric" placeholder="0" class="m"></div>
         </div>
-        <label for="ccGhi">Ghi chú ca</label><input id="ccGhi" placeholder="vd: thiếu 20.000 tiền lẻ, mưa vắng khách…">
+        <label for="ccGhi">Ghi chú ca</label><input id="ccGhi" placeholder="vd: thiếu tiền lẻ, vắng khách">
         <div class="total"><span>Tổng doanh thu trong ngày</span><b id="ccTong">0 ₫</b></div>
         <div class="row"><button class="pri" id="ccSave">Lưu chốt ca</button><span class="meta" id="ccMsg"></span></div>
       </div>
@@ -907,13 +925,13 @@ table.vt td:first-child{text-wrap:balance}
         <div><label for="iTen">Tên hàng</label><input id="iTen"></div>
         <div><label for="iNhom">Nhóm</label><select id="iNhom"></select></div>
         <div><label for="iDvt">Đơn vị trong kho</label><input id="iDvt" placeholder="kg, hộp, chai, cái…"><div class="hint">Đơn vị khi nhập hàng và đếm kho.</div></div>
-        <div><label for="iGia">Giá nhập tham khảo (₫ / 1 đơn vị kho)</label><input id="iGia" inputmode="numeric" placeholder="dùng khi phiếu nhập chưa ghi giá"></div>
+        <div><label for="iGia">Giá nhập tham khảo (₫ / 1 đơn vị kho)</label><input id="iGia" inputmode="numeric" placeholder="khi phiếu chưa ghi giá"></div>
         <div><label for="iVach">Mã vạch (nhiều mã cách nhau dấu phẩy)</label><div class="inbtn"><input id="iVach" inputmode="numeric" placeholder="vd 8934563138165"><button type="button" id="iScan" class="scanbtn" aria-label="Quét mã vạch"></button></div></div>
       </div>
       <fieldset class="ly"><legend>Khi pha chế (để tự trừ kho theo ly)</legend>
       <div class="grid">
         <div><label for="iDvDung">Đơn vị khi pha</label><input id="iDvDung" placeholder="g, ml…"><div class="hint">Để trống nếu pha cũng dùng đơn vị kho.</div></div>
-        <div><label for="iQuyDoi" id="lQuyDoi">1 đơn vị kho bằng bao nhiêu đơn vị pha</label><input id="iQuyDoi" inputmode="decimal" placeholder="vd 1 hộp = 380 ml thì ghi 380"></div>
+        <div><label for="iQuyDoi" id="lQuyDoi">1 đơn vị kho bằng bao nhiêu đơn vị pha</label><input id="iQuyDoi" inputmode="decimal" placeholder="vd hộp 380 ml thì ghi 380"></div>
         <div><label for="iKhui">Khui ra dùng được mấy ngày</label><input id="iKhui" inputmode="numeric" placeholder="vd 3"><div class="hint">Chỉ ghi cho hàng đóng hộp, lon, chai. Hàng có số này sẽ hiện ở mục Hộp đang mở.</div></div>
       </div>
       </fieldset>
@@ -944,7 +962,7 @@ table.vt td:first-child{text-wrap:balance}
       <button class="pri">Thêm món</button>
     </form>
     <div class="filters">
-      <div><label for="mnQ">Tìm món</label><input id="mnQ" placeholder="tên hoặc mã món"></div>
+      <div><label for="mnQ">Tìm món</label><input id="mnQ" placeholder="tên, mã món"></div>
       <div><label for="mnG">Nhóm</label><select id="mnG"><option value="">Tất cả nhóm</option></select></div>
       <div><label for="mnHien">Hiện</label><select id="mnHien"><option value="">Tất cả món</option><option value="1">Đang bán</option><option value="0">Ngừng bán</option><option value="gia">Chưa có giá</option></select></div>
     </div>
@@ -956,7 +974,7 @@ table.vt td:first-child{text-wrap:balance}
     <div class="pane" id="pMnCt">
     <p class="help">Mỗi món ghi <b>lượng nguyên liệu cho 1 ly</b>. Khi chốt ca nhập số ly bán, kho tự trừ theo công thức này.</p>
     <div class="filters">
-      <div><label for="monQ">Tìm món</label><input id="monQ" placeholder="mã hoặc tên món"></div>
+      <div><label for="monQ">Tìm món</label><input id="monQ" placeholder="tên, mã món"></div>
       <div><label for="monHien">Hiện</label><select id="monHien"><option value="">Tất cả món</option><option value="1">Đang bán</option><option value="0">Ngừng bán</option><option value="thieu">Chưa có công thức</option></select></div>
     </div>
     <p class="meta" id="monMeta" style="margin:-4px 0 10px"></p>
