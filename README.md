@@ -107,7 +107,7 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
   gửi từng loại phiếu (NH, KK, XD, DH, HH, TR, HD, KH), `chot_ca`, `xem_dt`, `duyet`.
 - **Quản lý** làm mọi việc như chủ nhưng không xóa được gì (phiếu, mặt hàng, chốt ca, tài khoản),
   và chỉ cấp quyền cho trưởng ca / nhân viên / chỉ xem.
-- Phiếu **Hủy đơn POS** chỉ chủ hoặc quản lý duyệt. Trưởng ca có quyền `duyet` duyệt các phiếu còn lại.
+- Trưởng ca có quyền `duyet` duyệt mọi phiếu, kể cả **Hủy đơn POS**, và khoản chi (từ `supabase/020`). Không ai tự duyệt của mình, trừ chủ.
 - Loại phiếu mới **DH – Đặt hàng (order)**: ghi hàng cần đặt nhà cung cấp, không làm đổi tồn kho.
 - Tab Nhân sự: chủ / quản lý tạo tài khoản (tên đăng nhập + mật khẩu ban đầu), đổi vai trò, tick quyền,
   đặt lại mật khẩu. Khóa tài khoản = chọn vai trò "Chờ cấp quyền / đã khóa".
@@ -162,3 +162,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Chức vụ (chủ quán tự đặt)
 - Chạy `supabase/019_chuc_vu.sql`. Nhân sự > Cài đặt chức vụ: thêm, sửa, xóa. Mỗi chức vụ dựa trên một mức quyền sẵn có (quản lý, trưởng ca, nhân viên, chỉ xem); RLS vẫn dựa trên `nguoi_dung.vai_tro`.
+
+### Duyệt khoản chi
+- Chạy MỘT lần `supabase/020_duyet_huy_va_chi.sql` (đặt lại quyền mẫu Trưởng ca, Nhân viên). Khoản chi của trưởng ca, nhân viên ở trạng thái chờ duyệt, chưa tính vào chi phí. Deploy lại Edge Function `thong-bao` để trưởng ca nhận thông báo yêu cầu hủy đơn.

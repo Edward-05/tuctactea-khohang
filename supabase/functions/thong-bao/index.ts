@@ -126,7 +126,7 @@ async function xuLyPhieu(id: string) {
   if (suKien === "moi") {
     // Người duyệt: chủ, quản lý; trưởng ca có quyền duyệt (trừ phiếu hủy đơn POS)
     const nhan = nd.filter((u) => u.id !== p.nguoi_gui && (["chu", "quan_ly"].includes(u.vai_tro) ||
-      (p.loai !== "HD" && u.vai_tro === "truong_ca" && (u.quyen ?? []).includes("duyet"))));
+      (u.vai_tro === "truong_ca" && (u.quyen ?? []).includes("duyet"))));
     const gap = p.loai === "HD" ? "[Cần duyệt gấp] " : "";
     const subject = `${gap}${LOAI[p.loai] ?? p.loai} ${p.so} chờ duyệt – ${ten(p.nguoi_gui)}`;
     kq.mail = await guiMail(nhan.map((u) => u.email!), subject,

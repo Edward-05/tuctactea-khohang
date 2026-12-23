@@ -902,6 +902,7 @@ input,select,textarea{padding-left:12px}
     <p class="note" id="duyetNote"></p>
     <div class="legend"><span class="k c-NH">Nhập hàng</span><span class="k c-KK">Kiểm kê</span><span class="k c-HH">Hư hỏng / hủy hàng</span><span class="k c-XD">Xuất dùng</span><span class="k c-TR">Trả hàng NCC</span><span class="k c-DH">Đặt hàng (order)</span><span class="k c-HD">Hủy đơn POS</span><span class="k c-KH">Khác</span></div>
     <div class="cards" id="pending"></div>
+    <div id="chiChoWrap" hidden><h2 class="sec">Khoản chi chờ duyệt</h2><div class="cards" id="chiCho"></div></div>
   </section>
 
   <section id="lich-su">
@@ -1026,7 +1027,8 @@ input,select,textarea{padding-left:12px}
         <div class="scroll tbl"><table class="vt"><thead><tr><th>Việc</th><th>Chủ</th><th>Quản lý</th><th>Trưởng ca</th><th>Nhân viên</th></tr></thead><tbody>
           <tr><td>Gửi phiếu nhập hàng, kiểm kê, xuất dùng, đặt hàng…</td><td>✓</td><td>✓</td><td>theo&nbsp;tick</td><td>theo&nbsp;tick</td></tr>
           <tr><td>Duyệt phiếu&nbsp;thường</td><td>✓</td><td>✓</td><td>nếu&nbsp;tick</td><td>–</td></tr>
-          <tr><td>Duyệt hủy đơn POS</td><td>✓</td><td>✓</td><td>–</td><td>–</td></tr>
+          <tr><td>Duyệt hủy đơn POS</td><td>✓</td><td>✓</td><td>nếu&nbsp;tick</td><td>–</td></tr>
+          <tr><td>Duyệt khoản chi</td><td>✓</td><td>✓</td><td>nếu&nbsp;tick</td><td>–</td></tr>
           <tr><td>Chốt ca, xem doanh thu</td><td>✓</td><td>✓</td><td>theo&nbsp;tick</td><td>theo&nbsp;tick</td></tr>
           <tr><td>Thêm, sửa danh mục hàng</td><td>✓</td><td>✓</td><td>–</td><td>–</td></tr>
           <tr><td>Xem lịch sử thao tác</td><td>✓</td><td>–</td><td>–</td><td>–</td></tr>
@@ -1124,13 +1126,13 @@ const GROUPS={NL:"Nguyên liệu pha chế",TP:"Topping",BB:"Bao bì",CC:"Dụng
 const LOAI={NH:"Nhập hàng",KK:"Kiểm kê",XD:"Xuất dùng",DH:"Đặt hàng (order)",HH:"Hư hỏng / hủy hàng",TR:"Trả hàng NCC",HD:"Hủy đơn POS",KH:"Khác"};
 const LOAI_HELP={NH:"Hàng mới về mà không có đơn đặt trước. Duyệt xong thì cộng vào kho. Có đơn rồi thì vào Kho, mục Đơn đặt hàng, bấm Nhận hàng.",KK:"Đếm lại hàng thật trong kho. Duyệt xong thì kho lấy đúng số đếm này.",XD:"Lấy hàng ra dùng ngoài công thức món (pha thử, mời khách, vệ sinh…). Trừ khỏi kho.",
   DH:"Ghi hàng cần đặt nhà cung cấp. Chưa cộng vào kho, khi hàng về thì vào Kho, mục Đơn đặt hàng, bấm Nhận hàng.",HH:"Hàng hư, đổ vỡ, hết hạn phải bỏ. Trừ khỏi kho.",TR:"Trả hàng lại nhà cung cấp. Trừ khỏi kho.",
-  HD:"Xin hủy một đơn đã bán trên máy POS. Chỉ chủ quán hoặc quản lý duyệt.",KH:"Việc khác cần báo, không đổi số trong kho."};
+  HD:"Xin hủy một đơn đã bán trên máy POS. Trưởng ca hoặc chủ quán duyệt.",KH:"Việc khác cần báo, không đổi số trong kho."};
 const TK={het:"Hết hàng",sap_het:"Sắp hết",con:"Còn hàng",chua:"Chưa nhập"};
 const ST={cho:"Chờ duyệt",ok:"Đã duyệt",tuchoi:"Từ chối"};
 const ROLE={chu:"Chủ quán",quan_ly:"Quản lý",truong_ca:"Trưởng ca",nhan_vien:"Nhân viên",xem:"Chỉ xem",moi:"Chờ cấp quyền / đã khóa"};
-const QL={NH:"Nhập hàng",KK:"Kiểm kê",XD:"Xuất dùng",DH:"Đặt hàng (order)",HH:"Hư hỏng / hủy hàng",TR:"Trả hàng NCC",HD:"Yêu cầu hủy đơn POS",KH:"Phiếu khác",chot_ca:"Chốt ca doanh thu",xem_dt:"Xem doanh thu mọi ngày",duyet:"Duyệt phiếu (trừ hủy đơn)"};
+const QL={NH:"Nhập hàng",KK:"Kiểm kê",XD:"Xuất dùng",DH:"Đặt hàng (order)",HH:"Hư hỏng / hủy hàng",TR:"Trả hàng NCC",HD:"Yêu cầu hủy đơn POS",KH:"Phiếu khác",chot_ca:"Chốt ca doanh thu",xem_dt:"Xem doanh thu mọi ngày",duyet:"Duyệt phiếu, hủy đơn, chi"};
 const QNHOM=[["Gửi phiếu",["NH","KK","XD","DH","HH","TR","HD","KH"]],["Doanh thu",["chot_ca","xem_dt"]],["Duyệt",["duyet"]]];
-const QMD={truong_ca:["NH","XD","KK","HH","HD","TR","DH","KH","chot_ca","xem_dt","duyet"],nhan_vien:["NH","XD","KK","HH","HD","TR","DH","KH","chot_ca"]};
+const QMD={truong_ca:["NH","XD","KK","HH","HD","TR","DH","chot_ca","duyet"],nhan_vien:["NH","XD","KK","HH","HD","DH","chot_ca"]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -1152,7 +1154,7 @@ const isAdmin=()=>role==="chu"||role==="quan_ly";
 const coQ=k=>isAdmin()||((role==="truong_ca"||role==="nhan_vien")&&quyen.includes(k));
 const loaiDuoc=()=>Object.keys(LOAI).filter(coQ);
 const canSend=()=>loaiDuoc().length>0;
-const canDuyet=p=>isAdmin()||(role==="truong_ca"&&coQ("duyet")&&p.loai!=="HD");
+const canDuyet=()=>isAdmin()||(role==="truong_ca"&&coQ("duyet"));
 const canDuyetAny=()=>isAdmin()||(role==="truong_ca"&&coQ("duyet"));
 const qlNguoi=p=>p.id!==me&&(role==="chu"&&p.vai_tro!=="chu"||role==="quan_ly"&&!["chu","quan_ly"].includes(p.vai_tro));
 const vaiDuoc=()=>role==="chu"?["quan_ly","truong_ca","nhan_vien","xem","moi"]:role==="quan_ly"?["truong_ca","nhan_vien","xem","moi"]:[];
@@ -1235,12 +1237,12 @@ async function boot(){
   $("navTc").hidden=!(xemTien()||coQ("chot_ca"));$("traForm").hidden=!isAdmin();
   for(const p of["pLoi","pNo"])$("tcTabs").querySelector(`[data-p=${p}]`).hidden=!xemTien();if(!xemTien())moTab("tcTabs","pTc");
   $("duyetNote").textContent=isAdmin()?"Bấm Duyệt hoặc Từ chối (từ chối phải ghi lý do). Không tự duyệt phiếu của mình được, trừ chủ quán. Phiếu đã xử lý chỉ chủ quán đổi lại được."
-    :canDuyetAny()?"Bạn được duyệt các phiếu thường. Phiếu Hủy đơn POS phải do chủ quán hoặc quản lý duyệt. Không tự duyệt phiếu của mình."
+    :canDuyetAny()?"Bạn được duyệt phiếu, yêu cầu hủy đơn và khoản chi của người khác. Không tự duyệt phiếu của mình."
     :"Phiếu do chủ quán, quản lý hoặc trưởng ca được cấp quyền duyệt. Bạn xem được trạng thái phiếu ở đây.";
   renderLoai();
   if(!canSend()){$("send").disabled=true;$("sendMsg").textContent="Tài khoản của bạn chưa được cấp quyền gửi phiếu."}
   route();
-  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")?loadTc():null]);
+  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")||canDuyetAny()?loadTc():null]);
   if(location.hash==="#nhat-ky")loadLog();
   sb.channel("kho").on("postgres_changes",{event:"*",schema:"public",table:"phieu"},()=>{debounce(loadPhieu);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)})
@@ -1274,7 +1276,7 @@ const nm=id=>id?(people.get(id)?.ten||showUser(people.get(id)?.email)||"—"):""
 
 /* ---------- routing ---------- */
 const views=["gui","ton-kho","doanh-thu","thu-chi","duyet","lich-su","menu","danh-muc","nhan-su","nhat-ky","tai-khoan"];
-const TRANG={gui:["Gửi phiếu","Nhập, xuất, kiểm kê, đặt hàng"],duyet:["Chờ duyệt","Phiếu đang đợi quản lý xem"],"ton-kho":["Kho","Hàng còn trong kho, đơn đặt hàng, hạn sử dụng"],"lich-su":["Lịch sử phiếu","Tìm lại phiếu cũ, xuất Excel"],"doanh-thu":["Doanh thu","Chốt ca và xem doanh thu theo ngày"],"thu-chi":["Thu chi, lời lỗ","Chi phí, công nợ nhà cung cấp, lời từng món"],menu:["Menu","Giá bán và công thức món"],"danh-muc":["Hàng hóa","Danh sách hàng, mã vạch, đơn vị"],"nhan-su":["Nhân sự","Cấp tài khoản và phân quyền"],"nhat-ky":["Lịch sử thao tác","Ai làm gì, lúc nào. Chỉ chủ quán xem"],"tai-khoan":["Tài khoản","Email, mật khẩu, thông báo, giờ gửi báo cáo"]};
+const TRANG={gui:["Gửi phiếu","Nhập, xuất, kiểm kê, đặt hàng"],duyet:["Chờ duyệt","Phiếu đang đợi trưởng ca hoặc chủ quán duyệt"],"ton-kho":["Kho","Hàng còn trong kho, đơn đặt hàng, hạn sử dụng"],"lich-su":["Lịch sử phiếu","Tìm lại phiếu cũ, xuất Excel"],"doanh-thu":["Doanh thu","Chốt ca và xem doanh thu theo ngày"],"thu-chi":["Thu chi, lời lỗ","Chi phí, công nợ nhà cung cấp, lời từng món"],menu:["Menu","Giá bán và công thức món"],"danh-muc":["Hàng hóa","Danh sách hàng, mã vạch, đơn vị"],"nhan-su":["Nhân sự","Cấp tài khoản và phân quyền"],"nhat-ky":["Lịch sử thao tác","Ai làm gì, lúc nào. Chỉ chủ quán xem"],"tai-khoan":["Tài khoản","Email, mật khẩu, thông báo, giờ gửi báo cáo"]};
 let trangCu="";
 new MutationObserver(()=>document.body.classList.toggle("shell",!$("app").hidden)).observe($("app"),{attributes:true,attributeFilter:["hidden"]});
 function route(){if(!role||role==="moi")return;let v=location.hash.slice(1);
@@ -1371,16 +1373,16 @@ function card(p,mode){const s=p.trang_thai,k=LOAI[p.loai]?p.loai:"KH";
   ${s!=="cho"?`<div class="meta" style="margin-top:6px"><b>${s==="ok"?"Duyệt":"Từ chối"}:</b> ${esc(nm(p.nguoi_duyet))} lúc ${esc(vnTime(p.duyet_luc))}${p.ghi_chu_duyet?" · "+esc(p.ghi_chu_duyet):""}</div>`:""}
   ${mode==="admin"&&s==="cho"&&(p.nguoi_gui!==me||role==="chu")?`<div class="dec" data-id="${esc(p.id)}"><input placeholder="Ghi chú duyệt / lý do từ chối" aria-label="Ghi chú duyệt"><button class="ok" data-a="ok">Duyệt</button><button class="no" data-a="tuchoi">Từ chối</button></div>`:""}
   ${mode==="admin"&&s==="cho"&&p.nguoi_gui===me&&role!=="chu"?`<div class="meta" style="margin-top:6px">Phiếu của bạn: cần người khác duyệt.</div>`:""}
-  ${mode==="view"&&s==="cho"&&p.loai==="HD"&&canDuyetAny()?`<div class="meta" style="margin-top:6px">Hủy đơn POS: chờ chủ quán hoặc quản lý duyệt.</div>`:""}
   ${mode==="mine"&&s==="cho"?`<div class="row" style="margin-top:10px"><button data-w="${esc(p.id)}">Rút phiếu</button></div>`:""}
   ${mode==="mine"&&s!=="cho"&&role==="chu"?`<div class="row" style="margin-top:10px"><button data-o="${esc(p.id)}">Mở lại để duyệt lại</button></div>`:""}</div></article>`}
 function render(){if(!role||role==="moi")return;giaMap=null;renderNhap();renderDat();renderDon();renderKk();renderTien();
   const pend=phieu.filter(p=>p.trang_thai==="cho"),mo=today().slice(0,7);
-  $("fCho").textContent=pend.length;$("fThang").textContent=phieu.filter(p=>(p.ngay||"").startsWith(mo)).length;$("fHang").textContent=items.size;
-  $("nCho").hidden=!pend.length;$("nCho").textContent=pend.length;
+  const chi=tcRows.filter(r=>r.trang_thai==="cho"),soCho=pend.length+chi.length;renderChiCho(chi);
+  $("fCho").textContent=soCho;$("fThang").textContent=phieu.filter(p=>(p.ngay||"").startsWith(mo)).length;$("fHang").textContent=items.size;
+  $("nCho").hidden=!soCho;$("nCho").textContent=soCho;
   const mine=phieu.filter(p=>p.nguoi_gui===me).slice(0,30);
   $("mine").innerHTML=mine.length?mine.map(p=>card(p,"mine")).join(""):`<p class="empty">Bạn chưa gửi phiếu nào.</p>`;
-  $("pending").innerHTML=pend.length?pend.map(p=>card(p,canDuyet(p)?"admin":"view")).join(""):`<p class="empty">Không có phiếu nào chờ duyệt.</p>`;
+  $("pending").innerHTML=pend.length?pend.map(p=>card(p,canDuyet(p)?"admin":"view")).join(""):(chi.length?"":`<p class="empty">Không có phiếu nào chờ duyệt.</p>`);
   renderHist();renderItems();renderStaff();renderHomNay()}
 
 function histRows(){const m=$("fM").value,l=$("fL").value,s=$("fS").value,q=$("fQ").value.trim().toLowerCase(),out=[];
@@ -2077,28 +2079,38 @@ let tcRows=[];
 const NHOM_TC={chi:["Nguyên liệu mua lẻ","Đá","Ga","Điện","Nước","Lương nhân viên","Mặt bằng","Sửa chữa, dụng cụ","Quảng cáo","Phí app giao đồ ăn","Khác"],thu:["Thu khác","Bán ve chai, thùng giấy"]};
 const HT={tien_mat:"Tiền mặt",chuyen_khoan:"Chuyển khoản",the:"Thẻ"};
 const tenNhom=n=>n==="tra_ncc"?"Trả nhà cung cấp":n;
-async function loadTc(){const {data,error}=await sb.from("thu_chi").select("*").order("ngay",{ascending:false}).limit(5000);if(error)return;tcRows=data;renderTien()}
+/* khoản chưa duyệt hoặc bị từ chối không tính vào tiền */
+const daDuyet=r=>(r.trang_thai||"ok")==="ok";
+const tcStt=r=>r.trang_thai==="cho"?' <span class="st st-cho">Chờ duyệt</span>':r.trang_thai==="tuchoi"?` <span class="st st-tuchoi">Từ chối</span>${r.ly_do_duyet?` <span class="meta">${esc(r.ly_do_duyet)}</span>`:""}`:"";
+function renderChiCho(ds){$("chiChoWrap").hidden=!ds.length;
+  $("chiCho").innerHTML=ds.map(r=>`<article class="card"><div class="hd"><b>Chi: ${esc(tenNhom(r.nhom))}</b><span class="sp"></span><b>${fmtM(r.so_tien)}</b></div><div class="bd"><p class="meta" style="margin:0">${vnDate(r.ngay)} · ${HT[r.hinh_thuc]||""} · ${esc(nm(r.nguoi))} ghi${r.ghi_chu?" · "+esc(r.ghi_chu):""}</p>${canDuyetAny()&&(r.nguoi!==me||role==="chu")?`<div class="dec" data-chi="${esc(r.id)}"><input placeholder="Ghi chú duyệt / lý do từ chối" aria-label="Ghi chú duyệt khoản chi"><button class="ok" data-a="ok">Duyệt</button><button class="no" data-a="tuchoi">Từ chối</button></div>`:`<p class="meta" style="margin:6px 0 0">Chờ trưởng ca, quản lý hoặc chủ quán duyệt.</p>`}</div></article>`).join("")}
+$("chiCho").addEventListener("click",async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const d=b.closest("[data-chi]"),ok=b.dataset.a==="ok",ly=d.querySelector("input").value.trim();
+  if(!ok&&!ly)return toast("Từ chối phải ghi lý do");for(const x of d.querySelectorAll("button"))x.disabled=true;
+  const {error}=await sb.rpc("duyet_thu_chi",{p_id:d.dataset.chi,p_ok:ok,p_ly_do:ly||null});
+  if(error){toast(errMsg(error));for(const x of d.querySelectorAll("button"))x.disabled=false;return}
+  toast(ok?"Đã duyệt khoản chi":"Đã từ chối khoản chi");loadTc()});
+async function loadTc(){const {data,error}=await sb.from("thu_chi").select("*").order("ngay",{ascending:false}).limit(5000);if(error)return;tcRows=data;render()}
 function nhomFill(){$("tcNhom").innerHTML=NHOM_TC[$("tcLoai").value].map(n=>`<option>${esc(n)}</option>`).join("")}
 $("tcLoai").addEventListener("input",nhomFill);nhomFill();
 for(const id of["tcTien","trTien"])$(id).addEventListener("blur",()=>{if($(id).value.trim())$(id).value=num($(id).value).toLocaleString("vi-VN")});
 $("tcBtn").onclick=async()=>{const v={ngay:$("tcNgay").value||today(),loai:$("tcLoai").value,nhom:$("tcNhom").value,so_tien:num($("tcTien").value),hinh_thuc:$("tcHt").value,ghi_chu:$("tcGhi").value.trim()||null};
   if(!(v.so_tien>0))return toast("Nhập số tiền");$("tcBtn").disabled=true;const {error}=await sb.from("thu_chi").insert(v);$("tcBtn").disabled=false;
-  if(error)return toast("Chưa lưu được: "+errMsg(error));toast(`Đã ghi ${v.loai==="chi"?"chi":"thu"} ${v.nhom}: ${fmtM(v.so_tien)}`);$("tcTien").value="";$("tcGhi").value="";loadTc()};
+  if(error)return toast("Chưa lưu được: "+errMsg(error));toast(v.loai==="chi"&&!isAdmin()?`Đã gửi khoản chi ${fmtM(v.so_tien)}, chờ duyệt`:`Đã ghi ${v.loai==="chi"?"chi":"thu"} ${v.nhom}: ${fmtM(v.so_tien)}`);$("tcTien").value="";$("tcGhi").value="";loadTc()};
 async function renderTc(){const m=$("tcM").value;if(!m)return;const rows=tcRows.filter(r=>r.ngay.startsWith(m));
   if(xemTien()){if(!banThang.has(m))await loadBanThang(m);
     const dt=ca.filter(r=>r.ngay.startsWith(m)).reduce((a,r)=>a+Number(r.tong||0),0),von=loiRows(m).reduce((a,r)=>a+r.vonT,0);
-    const chi=rows.filter(r=>r.loai==="chi"&&r.nhom!=="tra_ncc").reduce((a,r)=>a+Number(r.so_tien),0),thu=rows.filter(r=>r.loai==="thu").reduce((a,r)=>a+Number(r.so_tien),0),
-      tra=rows.filter(r=>r.nhom==="tra_ncc").reduce((a,r)=>a+Number(r.so_tien),0),loi=dt-von-chi+thu;
+    const chi=rows.filter(r=>daDuyet(r)&&r.loai==="chi"&&r.nhom!=="tra_ncc").reduce((a,r)=>a+Number(r.so_tien),0),thu=rows.filter(r=>daDuyet(r)&&r.loai==="thu").reduce((a,r)=>a+Number(r.so_tien),0),
+      tra=rows.filter(r=>daDuyet(r)&&r.nhom==="tra_ncc").reduce((a,r)=>a+Number(r.so_tien),0),loi=dt-von-chi+thu;
     kpi("tcKpi",[[fmtM(dt),"Doanh thu (chốt ca)","money"],[fmtM(von),"Giá vốn ly đã bán"],[fmtM(chi),"Chi phí trong tháng",chi?"warn":""],[fmtM(thu),"Thu khác"],[fmtM(loi),"Lời ước tính = doanh thu − giá vốn − chi phí + thu khác",loi<0?"bad":"q"],[fmtM(tra),"Đã trả nhà cung cấp (không tính vào chi phí)"]])}
   else $("tcKpi").innerHTML="";
-  const g=new Map();for(const r of rows){const k=(r.loai==="thu"?"Thu: ":"Chi: ")+tenNhom(r.nhom);const o=g.get(k)||{n:0,t:0};o.n++;o.t+=Number(r.so_tien);g.set(k,o)}
+  const g=new Map();for(const r of rows.filter(daDuyet)){const k=(r.loai==="thu"?"Thu: ":"Chi: ")+tenNhom(r.nhom);const o=g.get(k)||{n:0,t:0};o.n++;o.t+=Number(r.so_tien);g.set(k,o)}
   $("tcNhomT").tBodies[0].innerHTML=g.size?[...g].sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${fmtN(o.t)}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">Tháng này chưa ghi khoản nào.</td></tr>`;
-  $("tcDs").tBodies[0].innerHTML=rows.length?rows.map(r=>`<tr><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td><td><span class="st ${r.loai==="thu"?"st-con":"st-sap_het"}">${r.loai==="thu"?"Thu":"Chi"}</span> ${esc(tenNhom(r.nhom))}${r.ncc?" · "+esc(r.ncc):""}</td><td class="n ${r.loai==="thu"?"duong":""}"><b>${fmtN(r.so_tien)}</b></td><td>${HT[r.hinh_thuc]||""}</td><td>${esc(r.ghi_chu)}</td><td>${esc(nm(r.nguoi))}</td><td>${role==="chu"?`<button class="no" data-xtc="${esc(r.id)}" style="padding:4px 8px;font-size:13px">Xóa</button>`:""}</td></tr>`).join("")
+  $("tcDs").tBodies[0].innerHTML=rows.length?rows.map(r=>`<tr><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td><td><span class="st ${r.loai==="thu"?"st-con":"st-sap_het"}">${r.loai==="thu"?"Thu":"Chi"}</span> ${esc(tenNhom(r.nhom))}${r.ncc?" · "+esc(r.ncc):""}${tcStt(r)}</td><td class="n ${r.loai==="thu"?"duong":""}"><b>${fmtN(r.so_tien)}</b></td><td>${HT[r.hinh_thuc]||""}</td><td>${esc(r.ghi_chu)}</td><td>${esc(nm(r.nguoi))}</td><td>${role==="chu"?`<button class="no" data-xtc="${esc(r.id)}" style="padding:4px 8px;font-size:13px">Xóa</button>`:""}</td></tr>`).join("")
     :`<tr><td colspan="7" class="empty">Chưa có.</td></tr>`}
 $("tcM").addEventListener("input",renderTc);
 $("tcDs").addEventListener("click",async e=>{const b=e.target.closest("[data-xtc]");if(!b||!confirm("Xóa khoản này?"))return;
   const {data,error}=await sb.from("thu_chi").delete().eq("id",b.dataset.xtc).select("id");if(error||!data?.length)return toast(error?errMsg(error):"Không có quyền");toast("Đã xóa");loadTc()});
-$("tcXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const m=$("tcM").value,rows=tcRows.filter(r=>r.ngay.startsWith(m)).sort((a,b)=>a.ngay.localeCompare(b.ngay));
+$("tcXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const m=$("tcM").value,rows=tcRows.filter(r=>daDuyet(r)&&r.ngay.startsWith(m)).sort((a,b)=>a.ngay.localeCompare(b.ngay));
   if(!rows.length)return toast("Tháng này chưa có khoản nào");const aoa=[["Thu chi tháng "+m.slice(5)+"/"+m.slice(0,4)+" – Túc Tắc Tea"],[],["Ngày","Thu / Chi","Khoản","Nhà cung cấp","Số tiền","Hình thức","Ghi chú","Người ghi"]];
   for(const r of rows)aoa.push([new Date(r.ngay+"T00:00:00"),r.loai==="thu"?"Thu":"Chi",tenNhom(r.nhom),r.ncc||"",Number(r.so_tien),HT[r.hinh_thuc]||"",r.ghi_chu||"",nm(r.nguoi)]);
   const L=3+rows.length;aoa.push([],["","","Tổng thu","",{t:"n",f:`SUMIFS(E4:E${L},B4:B${L},"Thu")`}],["","","Tổng chi (kể cả trả NCC)","",{t:"n",f:`SUMIFS(E4:E${L},B4:B${L},"Chi")`}],["","","Trong đó trả NCC","",{t:"n",f:`SUMIFS(E4:E${L},C4:C${L},"Trả nhà cung cấp")`}]);
@@ -2109,7 +2121,7 @@ $("tcXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
 const nccK=n=>String(n||"").trim().toLowerCase();
 function congNo(){const M=new Map(),get=n=>{const k=nccK(n);if(!M.has(k))M.set(k,{ten:String(n||"").trim()||"(chưa ghi nhà cung cấp)",nhap:0,traNgay:0,traHang:0,traSau:0,ps:[]});return M.get(k)};
   for(const p of phieu)if(p.trang_thai==="ok"&&Number(p.tien)>0){if(p.loai==="NH"){const o=get(p.ncc);o.nhap+=+p.tien;o.traNgay+=+(p.da_tra||0);o.ps.push(p)}else if(p.loai==="TR")get(p.ncc).traHang+=+p.tien}
-  for(const t of tcRows)if(t.nhom==="tra_ncc")get(t.ncc).traSau+=+t.so_tien;
+  for(const t of tcRows)if(t.nhom==="tra_ncc"&&daDuyet(t))get(t.ncc).traSau+=+t.so_tien;
   for(const o of M.values()){o.ps.sort((a,b)=>a.ngay.localeCompare(b.ngay)||a.gui_luc.localeCompare(b.gui_luc));let pool=o.traHang+o.traSau;
     o.dong=o.ps.map(p=>{const no=Math.max(0,+p.tien-+(p.da_tra||0)),t=Math.min(no,pool);pool-=t;return {p,ncc:o.ten,da:+(p.da_tra||0)+t,con:no-t}});
     o.con=Math.max(0,o.nhap-o.traNgay-o.traHang-o.traSau);o.han=o.dong.filter(d=>d.con>0&&d.p.han_tra).map(d=>d.p.han_tra).sort()[0]||""}
@@ -2212,7 +2224,7 @@ async function nhanGui(){const dong=[];let loi="";
   const p_nhap={so:"NH-"+ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),ngay,tien,da_tra,han_tra:$("nhHan").value||null,ghi_chu:$("nhGhi").value.trim(),dong};
   $("nhOk").disabled=true;const {data,error}=await sb.rpc("nhan_hang",{p_don:nhanD.id,p_lan:nhanD.lan,p_nhap,p_bo});
   if(error){$("nhOk").disabled=false;return toast("Chưa lưu được: "+errMsg(error))}
-  toast(data==="ok"?`Đã cộng ${dong.length} mặt hàng vào kho`:`Đã gửi ${p_nhap.so}. Chủ quán hoặc quản lý duyệt xong thì cộng vào kho`);nhanD=null;$("nhanBox").innerHTML="";loadPhieu();loadTon()}
+  toast(data==="ok"?`Đã cộng ${dong.length} mặt hàng vào kho`:`Đã gửi ${p_nhap.so}. Trưởng ca hoặc chủ quán duyệt xong thì cộng vào kho`);nhanD=null;$("nhanBox").innerHTML="";loadPhieu();loadTon()}
 
 /* ---------- cần đặt hàng (tự cập nhật theo tồn kho) ---------- */
 const datSua=new Map(),datBo=new Set(),datChon=new Set();
@@ -2354,7 +2366,7 @@ function diff(r){if(r.bang==="phieu"&&r.hanh_dong==="UPDATE")return (ST[r.cu?.tr
   if(r.bang==="don_dong"||r.bang==="don_bo"){const x=r.moi||r.cu;return "Đơn "+(phieu.find(p=>p.id===x?.don_id)?.so||"")+(x?.k!=null?", dòng "+(x.k+1):"")+(x?.ly_do?" · "+x.ly_do:"")}
   if(r.bang==="cong_thuc"){const x=r.moi||r.cu;return `${x?.mon_ma}: ${items.get(x?.hang_ma)?.ten||x?.hang_ma} ${r.cu&&r.moi?fmtN(r.cu.luong)+" → ":""}${fmtN(x?.luong)}`}
   if(r.bang==="ban_mon"){const x=r.moi||r.cu;return `Ngày ${vnDate(x?.ngay)}: ${mons.get(x?.mon_ma)?.ten||x?.mon_ma} ${r.cu&&r.moi?r.cu.so_ly+" → ":""}${x?.so_ly} ly`}
-  if(r.bang==="thu_chi"){const x=r.moi||r.cu;return `${x?.loai==="thu"?"Thu":"Chi"} ${tenNhom(x?.nhom)}${x?.ncc?" "+x.ncc:""}: ${money(x?.so_tien)}`}
+  if(r.bang==="thu_chi"){const x=r.moi||r.cu,tt=r.cu&&r.moi&&r.cu.trang_thai!==r.moi.trang_thai?" · "+(ST[r.cu.trang_thai]||"")+" → "+(ST[r.moi.trang_thai]||""):"";return `${x?.loai==="thu"?"Thu":"Chi"} ${tenNhom(x?.nhom)}${x?.ncc?" "+x.ncc:""}: ${money(x?.so_tien)}${tt}`}
   if(r.bang==="hop_khui"){const x=r.moi||r.cu;return `${items.get(x?.ma)?.ten||x?.ma}: ${HOP_TT[x?.trang_thai]||""}`}
   if(r.bang==="chot_ca"){const x=r.moi||r.cu;return "Ngày "+vnDate(x?.ngay)+": "+(r.cu&&r.moi?money(r.cu.tong)+" → ":"")+money(x?.tong)}if(r.bang==="phieu")return LOAI[(r.moi||r.cu)?.loai]||"";return""}
 let nkDs=[],nkLan=0;
