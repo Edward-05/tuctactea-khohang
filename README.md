@@ -123,3 +123,8 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Bảng `thu_chi`: khoản thu, chi ngoài bán hàng. Trả tiền nhà cung cấp là khoản chi `nhom = 'tra_ncc'` có tên `ncc`.
 - Tab Thu chi, lời lỗ: giá vốn và lời từng ly, công nợ từng nhà cung cấp (tiền trả sau trừ vào phiếu cũ nhất), lời ước tính theo tháng.
 - Kho → Cần đặt hàng: tự lên danh sách hàng hết hoặc dưới mức báo, chia theo nhà cung cấp gần nhất; một chạm tạo phiếu Đặt hàng, xuất Excel hoặc chép tin nhắn Zalo.
+
+### 013_ten_sapo.sql: nhập file báo cáo Sapo, nhập file kiểm kê
+- Sapo không cung cấp API nên số bán lấy từ file. Doanh thu → Chốt ca → **Nhập file Sapo** đọc file Excel của Sapo FnB (Báo cáo mặt hàng, loại Mặt hàng bán chạy, 1 ngày) và điền số ly từng món. Bấm Lưu chốt ca mới ghi vào `ban_mon`.
+- Bảng `ten_sapo` nhớ tên trên Sapo ứng với món nào (`mon_ma` null = không tính ly, vd topping). Khóa là tên + đơn vị đã bỏ dấu.
+- Kho → **Kiểm kê**: tải file để đếm, nhập file đã đếm, xem chênh lệch rồi gửi phiếu KK chờ duyệt. Mỗi dòng phiếu KK lưu thêm `dong[].he_thong` (số máy đang ghi lúc gửi) để theo dõi thiếu, dư qua từng lần.
