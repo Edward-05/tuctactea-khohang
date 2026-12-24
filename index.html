@@ -712,6 +712,7 @@ button.knh{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10
 .kn.loi{background:#fff7f6}
 .knf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;padding:4px 4px 12px 42px}.knf[hidden]{display:none}
 .knf label{display:block;margin:0;font-size:12px;min-width:0}.knf input{width:100%;min-width:0}.knf .ca{grid-column:1/-1;margin:0}.knf .gh{grid-column:span 3}
+.knf .knv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}.knv code{font-size:13px;overflow-wrap:anywhere}
 .knf input.q{font-weight:700;border-color:var(--brand)}
 .knk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.knk select{width:auto}
 .nhan .kq{font-weight:700;font-size:13px;white-space:nowrap}.nhan .kq.t{color:var(--wait)}.nhan .kq.d{color:var(--ok)}.nhan .kq.h{color:var(--no)}.nhan select.cho.thoi{border-color:var(--no);color:var(--no)}
@@ -2486,13 +2487,14 @@ const knDs=()=>[...$("nhDong")?.children||[]];
 function nhanDong(l){const t=document.createElement("div"),i=l&&items.get(l.ma),g=l?.don_gia;t._l=l;t._it=i||null;t.className="kn";
   t.innerHTML=`<button type="button" class="knh" aria-expanded="false"><span class="knd" aria-hidden="true"></span><span class="knt">${i?`${tag(i.nhom)} ${esc(i.ten)}`:l?esc(l.ten):"Hàng ngoài đơn"}</span><span class="knc">${l?`cần ${fmtN(l.con)} ${esc(l.dvt)}`:"ngoài đơn"}</span><span class="knm"></span></button>
     <div class="knf" hidden>${i?"":`<label class="ca">${l?"Chưa có trong Hàng hóa, chọn hàng tương ứng":"Hàng"}<input list="dlItems" class="c" placeholder="Gõ mã hoặc tên hàng"></label>`}
+      <div class="ca knv" hidden></div>
       <label>Thực nhận<input class="q" inputmode="decimal" placeholder="đếm được"></label><label>Giá 1 đơn vị (₫)<input class="g" inputmode="numeric" placeholder="đ" value="${g?Number(g).toLocaleString("vi-VN",{maximumFractionDigits:4}):""}"></label>
       <label>Hạn sử dụng<input type="date" class="h"></label><label>Ngày sản xuất<input type="date" class="s"></label><label>Số lô<input class="l" placeholder="nếu có"></label><label class="gh">Ghi chú<input class="n"></label>
       <p class="ca knk"><span class="kq"></span><select class="cho" hidden aria-label="Phần thiếu"><option value="">Chờ giao tiếp</option><option value="thoi">Không giao nữa</option></select><span class="tt"></span></p>
       <div class="ca knn"><button type="button" class="pri" data-v="luu">Đã kiểm</button><button type="button" data-v="tiep">Đã kiểm, quét món tiếp</button><button type="button" data-v="bo">Bỏ kiểm</button></div></div>`;
   const q=s=>t.querySelector(s);t._sl=q(".q");t._g=q(".g");t._kq=q(".kq");t._cho=q(".cho");t._hsd=q(".h");t._nsx=q(".s");t._lo=q(".l");t._gc=q(".n");t._tt=q(".tt");t._chon=q(".c");
   t._cho.onchange=nhanTinh;
-  if(t._chon)t._chon.addEventListener("input",()=>{t._it=findItem(t._chon.value)||null});
+  if(t._chon)t._chon.addEventListener("input",()=>{t._it=findItem(t._chon.value)||null;knVach(t)});
   t._g.addEventListener("blur",()=>{if(t._g.value.trim())t._g.value=num(t._g.value).toLocaleString("vi-VN")});
   q(".knh").onclick=()=>q(".knf").hidden?knMo(t):knDong(t);
   q(".knn").onclick=e=>{const v=e.target.closest("[data-v]")?.dataset.v;if(v==="bo")knBo(t);else if(v)knKiem(t,v==="tiep")};
@@ -2500,7 +2502,17 @@ function nhanDong(l){const t=document.createElement("div"),i=l&&items.get(l.ma),
 function knDong(t){t.querySelector(".knf").hidden=true;t.querySelector(".knh").setAttribute("aria-expanded","false")}
 function knMo(t){for(const x of knDs())if(x!==t)knDong(x);t.hidden=false;
   if(!t.classList.contains("xong")&&t._l&&!t._sl.value)t._sl.value=fmtN(t._l.con);
-  t.querySelector(".knf").hidden=false;t.querySelector(".knh").setAttribute("aria-expanded","true");nhanTinh();t.scrollIntoView({behavior:"smooth",block:"center"})}
+  t.querySelector(".knf").hidden=false;t.querySelector(".knh").setAttribute("aria-expanded","true");knVach(t);nhanTinh();t.scrollIntoView({behavior:"smooth",block:"center"})}
+/* mã vạch của món: quét 1 lần để nhớ cho các lần nhập sau; không có mã thì bỏ qua */
+function knVach(t){const box=t.querySelector(".knv"),i=t._it&&(items.get(t._it.ma)||t._it);box.hidden=!i;if(!i)return;const ds=i.ma_vach||[];
+  box.innerHTML=`<span>Mã vạch: ${ds.length?ds.map(c=>`<code>${esc(c)}</code>`).join(" "):"<b>chưa lưu</b>"}</span>`+
+    (isAdmin()?`<button type="button" class="scanbtn">${ds.length?"Quét thêm mã":"Quét lưu mã vạch"}</button>${ds.length?"":`<span class="meta">Món không có mã thì bỏ qua.</span>`}`:ds.length?"":`<span class="meta">Nhờ quản lý lưu mã. Không có mã thì bỏ qua.</span>`);
+  const b=box.querySelector("button");if(b)b.onclick=()=>moQuet("Lưu mã vạch: "+i.ten,c=>knGanMa(t,i.ma,c))}
+async function knGanMa(t,ma,code){code=String(code).trim();const o=byVach(code),i=items.get(ma);if(!code||!i)return;
+  if(o)return toast(o.ma===ma?"Mã này đã lưu cho món này rồi":`Mã này đang gắn cho ${o.ten}. Kiểm tra lại gói hàng.`);
+  const {data,error}=await sb.from("hang").update({ma_vach:[...(i.ma_vach||[]),code],sua_luc:new Date().toISOString()}).eq("ma",ma).select("*");
+  if(error||!data?.length)return toast(error?errMsg(error):"Không có quyền");
+  items.set(ma,data[0]);fillDatalist();for(const x of knDs())if(x._it?.ma===ma){x._it=data[0];knVach(x)}toast("Đã lưu mã "+code+" cho "+data[0].ten)}
 /* điền số đã lưu; d trống = mới tích ở danh sách đơn = giao đủ */
 function knDien(t,d){const dat=(el,v)=>{if(v!=null&&v!=="")el.value=v};
   t._sl.value=d?.sl??(t._l?fmtN(t._l.con):"");if(d){dat(t._g,d.dg);dat(t._hsd,d.hsd);dat(t._nsx,d.nsx);dat(t._lo,d.lo);dat(t._gc,d.gc);t._cho.value=d.thoi?"thoi":""}
@@ -2522,7 +2534,7 @@ function knLoc(f){const box=$("nhanBox").querySelector(".knloc");if(!box)return;
 function knNhanMon(i){dongQuet();const ds=knDs().filter(t=>t._it?.ma===i.ma);let t=ds.find(x=>!x.classList.contains("xong"))||ds[0];
   if(!t){t=nhanDong(null);t._chon.value=i.ma+" · "+i.ten;t._it=i;t.querySelector(".knt").textContent=i.ten;toast(i.ten+" không có trong đơn, thêm vào hàng ngoài đơn")}
   knMo(t)}
-function knQuet(){moQuet("Quét hàng nhận",c=>{const i=byVach(c)||items.get(c.toUpperCase());i?knNhanMon(i):chuaCoMa(c,knNhanMon)})}
+function knQuet(){moQuet("Quét hàng nhận",c=>{const i=byVach(c)||items.get(c.toUpperCase());i?knNhanMon(i):chuaCoMa(c,knNhanMon)},true)}
 /* máy khác vừa kiểm: cập nhật vào màn đang mở */
 function knDongBo(){if(!nhanD||!$("nhDong"))return;for(const t of knDs()){if(!t._l||!t.querySelector(".knf").hidden)continue;const d=donTick.get(nhanD.id+"|"+t._l.k);
     if(d)knDien(t,d.du_lieu);else if(t.classList.contains("xong")){t.classList.remove("xong");t._sl.value=""}}
