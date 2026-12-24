@@ -168,3 +168,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Báo cáo từ sàn giao đồ ăn
 - Chạy `supabase/021_bao_cao_san.sql`. Doanh thu > Thêm file báo cáo sàn: PDF báo cáo ngày của GrabFood được đọc tự động (`vendor/pdf.min.js`, pdf.js 3.11.174); file sàn khác thì gõ tay, chờ có mẫu. Chủ/quản lý nhập; số này chỉ để đối chiếu, không cộng vào chốt ca hay lời lỗ.
+
+### Ô tích kiểm hàng
+- Chạy `supabase/022_don_tick.sql`. Đơn đặt hàng có ô tích từng món để soát hàng trước khi bấm Nhận hàng; chỉ đánh dấu, không cộng kho.
