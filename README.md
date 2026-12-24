@@ -172,5 +172,9 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 ### Điện thoại
 - Màn ≤760px dùng cỡ chữ, ô, nút nhỏ (khối CSS "Điện thoại gọn" cuối thẻ style).
 
+### Số lô, ngày sản xuất, chi tiết món
+- Phiếu Nhập hàng và màn Nhận hàng có ô Số lô, NSX (lưu trong `phieu.dong[].so_lo`, `.nsx`), để trống được.
+- Bấm tên món ở Kho hoặc Hàng hóa để xem thông tin, lịch sử nhập (từ phiếu đã duyệt) và lịch sử dùng (`kho_dong` cho phần bán ra).
+
 ### Ô tích kiểm hàng
 - Chạy `supabase/022_don_tick.sql`. Đơn đặt hàng có ô tích từng món để soát hàng trước khi bấm Nhận hàng; chỉ đánh dấu, không cộng kho. Món đã tích được điền sẵn đủ số ở màn Nhận hàng; nhận xong thì xoá ô tích của đơn đó.
