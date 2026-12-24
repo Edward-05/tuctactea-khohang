@@ -185,7 +185,9 @@ nav svg{display:none}.u2{display:none}nav .sm,#navMore{display:none}
   .ky>div{flex:1 1 40%;min-width:0}.ky .seg{width:100%;display:grid;grid-template-columns:1fr 1fr}.ky .seg button{border-left:0;border-top:1px solid #c5ccd4;justify-content:center}
   .ky .seg button:nth-child(-n+2){border-top:0}.ky .seg button:nth-child(even){border-left:1px solid #c5ccd4}.ky .seg button::before{display:none}#kyXls{width:100%}.ky .seg button{color:var(--ink);background:#fff}.ky .seg button[aria-pressed=true]{background:var(--brand);color:#fff}
   .card .hd{padding:10px 12px}.card .bd{padding:8px 12px 12px}
-  /* bảng thành thẻ gọn: dòng 1 = tên + số chính, dưới là các ô phụ */
+}
+/* bảng nhiều cột thành thẻ gọn khi màn hẹp hơn 1180px: dòng 1 = tên + số chính, dưới là các ô phụ */
+@media(max-width:1180px){
   .scroll.tbl{overflow:visible}.u2{display:inline}
   table.cardtbl thead{display:none}
   table.cardtbl tbody tr,table.cardtbl tfoot tr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:baseline}
@@ -453,7 +455,6 @@ thead th{border-bottom-color:var(--line)}
 body.shell{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;padding:0;background:var(--bg)}
 body.shell>main.wrap{display:flex;flex-direction:column;min-height:0;max-width:none;width:100%;margin:0;padding:0}
 #view{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-body.shell #view>section,body.shell #view>.note{max-width:1200px}
 #view .tabs{position:sticky;z-index:4;background:var(--bg)}
 @media(min-width:901px){
   body.shell{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -532,13 +533,12 @@ table.vt td:first-child{text-wrap:balance}
   #view .filters{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
   #view .filters>div:has(.inbtn){grid-column:span 2}
   .kpi b{font-size:18px}.kpi div{padding:10px 12px}
-  #dt{font-size:12px}#view #dt th,#view #dt td{padding:7px 5px;white-space:nowrap}
   .scroll table th{white-space:nowrap}
   #view #tcDs th{white-space:nowrap}
   #view #tcDs :is(td,th){white-space:normal}
   #view #tcDs td:nth-child(-n+2),#view #tcDs td:nth-child(4){white-space:nowrap}
-  #view #dt{font-size:11.6px}#view #dt :is(th,td){padding:7px 3px}
 }
+@media(min-width:1181px){#view #dt{font-size:11.6px}#view #dt :is(th,td){padding:7px 3px;white-space:nowrap}}
 @media(min-width:761px) and (max-width:1440px){
   #view .grid:has(#iGia,#iDvDung)>div>label{min-height:2.9em;display:flex;align-items:flex-end}
 }
@@ -574,7 +574,7 @@ input,select,textarea{padding-left:12px}
 .sapoHd>:not(summary){padding-left:14px;padding-right:14px}
 #gui .side .lns :is(th,td):first-child{padding-left:8px!important}#gui .side .lns :is(th,td):last-child{padding-right:8px!important}#gui .side .lns :is(th,td){padding-left:2px;padding-right:2px}
 #view .scroll table:not(.cardtbl) :is(th,td):first-child{padding-left:10px}#view .scroll table:not(.cardtbl) :is(th,td):last-child{padding-right:10px}
-@media(min-width:761px){#view #dt :is(th,td){padding-left:3px;padding-right:3px}#view #dt :is(th,td):first-child{padding-left:10px}#view #dt{font-size:11.3px}}
+@media(min-width:1181px){#view #dt :is(th,td){padding-left:3px;padding-right:3px}#view #dt :is(th,td):first-child{padding-left:10px}#view #dt{font-size:11.3px}}
 @media(max-width:760px){
   .kpi b{white-space:normal}
   #view .filters>div:has(input[placeholder],#tkHide){grid-column:1/-1}
@@ -582,8 +582,22 @@ input,select,textarea{padding-left:12px}
   table.vt :is(th,td){padding-left:5px!important;padding-right:5px!important}table.vt{font-size:11px}
 }
 .nd .hd.cvhd{flex-wrap:nowrap;align-items:center}.cvn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cvhd button{flex:0 0 auto}
+
+/* ===== Co giãn theo bề ngang (2026-12-24): nội dung trải hết màn, tab xuống hàng thay vì bị khuất ===== */
+#view .tabs{flex-wrap:wrap;overflow:visible}
+@media(max-width:900px){
+  #view .tabs{position:static;margin-inline:0;padding-inline:0;gap:6px;border-bottom:0}
+  #view .tabs button{flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 12px}
+  #view .tabs button[aria-selected=true]{background:var(--do2);color:var(--do);border-color:var(--do)}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>/* bảng còn rộng hơn khung thì thu nhỏ vừa khung (không dưới 75%) */
+(()=>{let h=0;const vua=()=>{h=0;for(const w of document.querySelectorAll('.scroll')){const t=w.querySelector(':scope>table');if(!t||!w.clientWidth)continue;t.style.zoom='';
+  let z=1;for(let i=0;i<3&&w.scrollWidth-w.clientWidth>1&&z>.75;i++){z=Math.max(.75,Math.floor(z*w.clientWidth/w.scrollWidth*995)/1000);t.style.zoom=z}}};
+const hen=()=>{h||(h=requestAnimationFrame(vua))};
+addEventListener('resize',hen);addEventListener('hashchange',hen);addEventListener('click',hen,true);
+new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</script>
 </head>
 <body>
 <header><div class="bar"></div><div class="wrap">
