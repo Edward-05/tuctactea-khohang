@@ -2297,8 +2297,9 @@ $("donDs").addEventListener("click",async e=>{const b=e.target.closest("button")
 let nhanD=null;
 function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không còn chờ giao");nhanD={id:p.id,lan:o.lan.length};const chu=role==="chu";
   $("nhanBox").innerHTML=`<div class="nhan"><div class="hd"><b>Nhận hàng: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, đặt ngày ${vnDate(p.ngay)}</span></div><div class="bd">
-    <p class="help" style="margin:0 0 10px">Đếm hàng thật rồi ghi vào ô <b>Thực nhận</b>. Món nào không giao thì ghi <b>0</b>. Món thiếu thì chọn <b>chờ giao tiếp</b> hoặc <b>không giao nữa</b> cho riêng món đó. Giá trên hóa đơn khác giá đặt thì sửa lại.</p>
-    <div class="row" style="margin:0 0 8px"><button type="button" id="nhDu">Đã đếm, giao đủ hết</button><button type="button" id="nhDuTick" hidden></button></div>
+    <p class="help" id="nhHd" style="margin:0 0 10px">Đếm hàng thật rồi ghi vào ô <b>Thực nhận</b>. Món nào không giao thì ghi <b>0</b>. Món thiếu thì chọn <b>chờ giao tiếp</b> hoặc <b>không giao nữa</b> cho riêng món đó. Giá trên hóa đơn khác giá đặt thì sửa lại.</p>
+    <div class="row" style="margin:0 0 8px"><button type="button" id="nhDu">Đã đếm, giao đủ hết</button></div>
+    <p class="meta" id="nhTickMsg" hidden></p>
     <table><thead><tr><th>Hàng</th><th class="n">Cần giao</th><th class="n">Thực nhận</th><th></th><th class="n">Giá 1 đơn vị (₫)</th><th class="n">Thành tiền</th><th>Hạn sử dụng</th><th>Ghi chú</th></tr></thead><tbody id="nhDong"></tbody></table>
     <div class="row"><button type="button" id="nhThem">+ Hàng giao thêm ngoài đơn</button></div>
     <div class="grid"><div><label for="nhNgay">Ngày nhận</label><input type="date" id="nhNgay" value="${today()}"></div><div><label for="nhTien">Tổng tiền hóa đơn (₫)</label><input id="nhTien" inputmode="numeric" placeholder="để trống thì lấy tổng ở dưới"></div>
@@ -2310,7 +2311,10 @@ function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không c
   for(const l of o.dong)if(l.con)nhanDong(l);
   const daCo=[...$("nhDong").rows].filter(t=>t._l&&coTick(p.id,t._l.k));
   for(const t of daCo){t.classList.add("daco");t.cells[0].insertAdjacentHTML("afterbegin",'<span class="dau">✓ đã tích</span> ')}
-  if(daCo.length){const b=$("nhDuTick");b.hidden=false;b.textContent=`Điền đủ cho ${daCo.length} món đã tích`;b.onclick=()=>{for(const t of daCo)t._sl.value=fmtN(t._l.con);nhanTinh()}}
+  /* Món đã tích = đã đếm đủ: điền sẵn số, khỏi đếm lại */
+  if(daCo.length){for(const t of daCo)t._sl.value=fmtN(t._l.con);
+    const het=daCo.length===[...$("nhDong").rows].filter(t=>t._l).length,m=$("nhTickMsg");m.hidden=false;$("nhDu").hidden=het;$("nhHd").hidden=het;
+    m.textContent=het?"Cả "+daCo.length+" món đã tích nên đã điền sẵn đủ số. Món nào thiếu thì sửa lại số. Kiểm tra tiền rồi bấm nút xác nhận ở cuối.":daCo.length+" món đã tích được điền sẵn đủ số. Chỉ còn ghi các món chưa tích; món nào thiếu thì sửa lại số."}
   $("nhThem").onclick=()=>nhanDong(null).querySelector("input").focus();$("nhBo").onclick=()=>{nhanD=null;$("nhanBox").innerHTML=""};
   $("nhDu").onclick=()=>{for(const t of $("nhDong").rows)if(t._l)t._sl.value=fmtN(t._l.con);nhanTinh()};
   for(const id of["nhTien","nhTra"])$(id).addEventListener("blur",()=>{if($(id).value.trim())$(id).value=num($(id).value).toLocaleString("vi-VN")});
@@ -2340,6 +2344,8 @@ async function nhanGui(){const dong=[];let loi="";
   const p_nhap={so:"NH-"+ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),ngay,tien,da_tra,han_tra:$("nhHan").value||null,ghi_chu:$("nhGhi").value.trim(),dong};
   $("nhOk").disabled=true;const {data,error}=await sb.rpc("nhan_hang",{p_don:nhanD.id,p_lan:nhanD.lan,p_nhap,p_bo});
   if(error){$("nhOk").disabled=false;return toast("Chưa lưu được: "+errMsg(error))}
+  /* xoá ô tích của lần giao này, để lần giao sau không tự điền món chưa về */
+  await sb.from("don_tick").delete().eq("don_id",nhanD.id);
   toast(data==="ok"?`Đã cộng ${dong.length} mặt hàng vào kho`:`Đã gửi ${p_nhap.so}. Trưởng ca hoặc chủ quán duyệt xong thì cộng vào kho`);nhanD=null;$("nhanBox").innerHTML="";loadPhieu();loadTon()}
 
 /* ---------- cần đặt hàng (tự cập nhật theo tồn kho) ---------- */
