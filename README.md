@@ -165,3 +165,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Duyệt khoản chi
 - Chạy MỘT lần `supabase/020_duyet_huy_va_chi.sql` (đặt lại quyền mẫu Trưởng ca, Nhân viên). Khoản chi của trưởng ca, nhân viên ở trạng thái chờ duyệt, chưa tính vào chi phí. Deploy lại Edge Function `thong-bao` để trưởng ca nhận thông báo yêu cầu hủy đơn.
+
+### Báo cáo từ sàn giao đồ ăn
+- Chạy `supabase/021_bao_cao_san.sql`. Doanh thu > Thêm file báo cáo sàn: PDF báo cáo ngày của GrabFood được đọc tự động (`vendor/pdf.min.js`, pdf.js 3.11.174); file sàn khác thì gõ tay, chờ có mẫu. Chủ/quản lý nhập; số này chỉ để đối chiếu, không cộng vào chốt ca hay lời lỗ.

@@ -836,6 +836,26 @@ input,select,textarea{padding-left:12px}
     </div>
     <div class="kpi" id="dtKpi"></div>
     <div class="scroll tbl"><table class="stack cardtbl" id="dt"><thead><tr><th>Ngày</th><th class="n q">Tiền mặt</th><th class="n q">Chuyển khoản</th><th class="n q">Thẻ</th><th class="n q">Tổng tại quán</th><th class="n a">GrabFood</th><th class="n a">ShopeeFood</th><th class="n a">App khác</th><th class="n a">Tổng app</th><th class="n">Tổng ngày</th><th class="n q">Đơn quán</th><th class="n a">Đơn app</th><th class="n">TB / đơn</th><th class="n">Đơn hủy</th><th>Người chốt</th><th>Ghi chú</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div id="sanWrap" hidden>
+    <h2 class="sec">Báo cáo từ sàn giao đồ ăn <span class="meta">so với số chốt ca</span></h2>
+    <div class="row" id="sanNhap" hidden><label class="filebtn">Thêm file báo cáo sàn (PDF, Excel)<input type="file" id="sanFile" accept=".pdf,.xlsx,.xls,.csv" hidden></label><button type="button" id="sanTay">Nhập tay</button></div>
+    <div class="card" id="sanForm" hidden style="padding:14px;margin:10px 0">
+      <p class="help" id="sanMsg"></p>
+      <div class="grid">
+        <div><label for="sanSan">Sàn</label><select id="sanSan"><option value="grab">GrabFood</option><option value="shopee">ShopeeFood</option><option value="be">Be</option><option value="xanhsm">Xanh SM</option><option value="khac">Sàn khác</option></select></div>
+        <div><label for="sanNgay">Ngày bán</label><input type="date" id="sanNgay"></div>
+        <div><label for="sanTri">Khách trả / trị giá đơn (₫)</label><input id="sanTri" inputmode="numeric" class="m" placeholder="0"></div>
+        <div><label for="sanThuc">Quán thực nhận (₫)</label><input id="sanThuc" inputmode="numeric" class="m" placeholder="0"></div>
+        <div><label for="sanDon">Số đơn</label><input id="sanDon" inputmode="numeric" placeholder="0"></div>
+        <div><label for="sanGhi">Ghi chú</label><input id="sanGhi"></div>
+      </div>
+      <div id="sanCt" class="meta"></div>
+      <div class="row"><button type="button" class="pri" id="sanLuu">Lưu báo cáo</button><button type="button" id="sanHuy">Bỏ qua</button></div>
+    </div>
+    <div class="kpi" id="sanKpi"></div>
+    <div class="row"><button type="button" id="sanXls">Xuất Excel báo cáo sàn</button></div>
+    <div class="scroll tbl"><table class="stack" id="sanT"><thead><tr><th>Ngày</th><th>Sàn</th><th class="n">Số đơn</th><th class="n">Khách trả</th><th class="n">Sàn trừ</th><th class="n">Thực nhận</th><th class="n">Chốt ca ghi</th><th class="n">Lệch</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
   </section>
 
   <section id="thu-chi">
@@ -1242,7 +1262,7 @@ async function boot(){
   renderLoai();
   if(!canSend()){$("send").disabled=true;$("sendMsg").textContent="Tài khoản của bạn chưa được cấp quyền gửi phiếu."}
   route();
-  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")||canDuyetAny()?loadTc():null]);
+  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")||canDuyetAny()?loadTc():null,loadSan()]);
   if(location.hash==="#nhat-ky")loadLog();
   sb.channel("kho").on("postgres_changes",{event:"*",schema:"public",table:"phieu"},()=>{debounce(loadPhieu);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)})
@@ -1251,7 +1271,8 @@ async function boot(){
     .on("postgres_changes",{event:"*",schema:"public",table:"cong_thuc"},()=>{debounce(loadMon);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"ban_mon"},()=>{debounce(loadBan);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"hop_khui"},()=>debounce(loadHop))
-    .on("postgres_changes",{event:"*",schema:"public",table:"thu_chi"},()=>debounce(loadTc)).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"thu_chi"},()=>debounce(loadTc))
+    .on("postgres_changes",{event:"*",schema:"public",table:"bao_cao_san"},()=>debounce(loadSan)).subscribe();
   addEventListener("focus",()=>{debounce(loadPhieu);debounce(loadTon);debounce(loadCa);debounce(loadHop)});
   caiDatBC();pushInit();
 }
@@ -2117,6 +2138,66 @@ $("tcXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
   const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});ws["!cols"]=[12,9,22,18,13,13,30,14].map(w=>({wch:w}));for(let n=4;n<=L+4;n++){const x=ws["E"+n];if(x)x.z="#,##0"}
   ws["!autofilter"]={ref:`A3:H${L}`};const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Thu chi");xuat(wb,`TucTacTea_ThuChi_${m}.xlsx`)};
 
+/* ---------- báo cáo từ sàn giao đồ ăn ---------- */
+let sanDs=[],sanCt={},sanTenFile=null;
+const SAN={grab:"GrabFood",shopee:"ShopeeFood",be:"Be",xanhsm:"Xanh SM",khac:"Sàn khác"},SAN_CA={grab:"grab",shopee:"shopee",be:"app_khac",xanhsm:"app_khac",khac:"app_khac"};
+async function loadSan(){if(!xemTien())return renderSan();const {data,error}=await sb.from("bao_cao_san").select("*").order("ngay",{ascending:false}).limit(3000);if(error)return;sanDs=data;renderSan()}
+function sanHang(){const m=$("dtM").value,rows=sanDs.filter(r=>!m||r.ngay.startsWith(m)).sort((a,b)=>b.ngay.localeCompare(a.ngay)||a.san.localeCompare(b.san));
+  /* chốt ca gộp Be, Xanh SM, sàn khác vào một ô "App khác": so một lần cho cả nhóm */
+  const thay=new Set();return rows.map(r=>{const k=r.ngay+SAN_CA[r.san],c=ca.find(x=>x.ngay===r.ngay),dau=!thay.has(k);thay.add(k);
+    const nhom=rows.filter(x=>x.ngay+SAN_CA[x.san]===k).reduce((a,x)=>a+Number(x.tri_gia),0),ghi=dau&&c?Number(c[SAN_CA[r.san]]||0):null;
+    return {r,ghi,lech:ghi==null?null:ghi-nhom,dau,coCa:!!c}})}
+function renderSan(){$("sanWrap").hidden=!xemTien();if(!xemTien())return;$("sanNhap").hidden=!isAdmin();const rows=sanHang(),fN=n=>Number(n||0).toLocaleString("vi-VN");
+  const tong=k=>rows.filter(x=>x.r.san===k).reduce((a,x)=>a+Number(x.r.thuc_nhan),0),m=$("dtM").value,quan=ca.filter(r=>!m||r.ngay.startsWith(m)).reduce((a,r)=>a+Number(r.tai_quan||0),0);
+  kpi("sanKpi",rows.length?[[fmtM(quan),"Tại quán (chốt ca)","q"],...Object.keys(SAN).filter(k=>rows.some(x=>x.r.san===k)).map(k=>[fmtM(tong(k)),SAN[k]+" thực nhận","a"])]:[]);
+  $("sanT").tBodies[0].innerHTML=rows.length?rows.map(({r,ghi,lech,dau,coCa})=>`<tr><td>${thu(r.ngay)} ${vnDate(r.ngay)}</td><td>${SAN[r.san]}</td><td class="n">${r.so_don}</td><td class="n">${fN(r.tri_gia)}</td><td class="n">${fN(r.tri_gia-r.thuc_nhan)}</td><td class="n"><b>${fN(r.thuc_nhan)}</b></td><td class="n">${ghi!=null?fN(ghi):dau&&!coCa?"chưa chốt":""}</td><td class="n" ${lech?'style="color:var(--no)"':""}>${lech==null?"":lech?(lech>0?"+":"")+fN(lech):"khớp"}</td><td>${role==="chu"?`<button class="no" data-xsan="${esc(r.id)}" style="padding:4px 8px;font-size:13px">Xóa</button>`:""}</td></tr>`).join("")
+    :`<tr><td colspan="9" class="empty">Tháng này chưa có báo cáo sàn.</td></tr>`}
+$("dtM").addEventListener("input",renderSan);
+function sanMo(v,msg){sanCt=v.chi_tiet||{};sanTenFile=v.ten_file||null;$("sanForm").hidden=false;$("sanMsg").textContent=msg;
+  if(v.san)$("sanSan").value=v.san;$("sanNgay").value=v.ngay||"";
+  const f=x=>x==null?"":Number(x).toLocaleString("vi-VN");$("sanTri").value=f(v.tri_gia);$("sanThuc").value=f(v.thuc_nhan);$("sanDon").value=v.so_don??"";$("sanGhi").value="";
+  $("sanCt").textContent=Object.entries(sanCt).map(([k,x])=>k+": "+Number(x).toLocaleString("vi-VN")).join(" · ");$("sanForm").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function napPdfJs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,loi)=>{const t=document.createElement("script");t.src="vendor/pdf.min.js";t.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";ok()};t.onerror=()=>{t.remove();loi(new Error("Không tải được phần đọc PDF"))};document.head.appendChild(t)})}
+/* Báo cáo ngày của GrabMerchant: ngày, số đơn, và bảng "Thu nhập" (tên cột theo vị trí chữ) */
+async function docGrab(file){await napPdfJs();const d=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  const pg=await d.getPage(1),it=(await pg.getTextContent()).items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],s:i.str.trim()}));
+  const chu=it.map(i=>i.s).join(" "),ng=chu.match(/(\d{1,2}) tháng (\d{1,2}),? (\d{4})/);
+  if(!ng||!/grb\.to|Grab/.test(chu))return null;
+  const so=s=>Number(s.replace(/VND|₫|\s|[.,]/g,"").replace(/^\((.*)\)$/,"-$1")),laSo=s=>/^-?\(?-?\d[\d.,]*\)?$/.test(s);
+  const dau=it.find(i=>/^Trị giá đơn/.test(i.s));if(!dau)return null;
+  const duoi=it.filter(i=>i.y<dau.y&&laSo(i.s)).sort((a,b)=>b.y-a.y);if(!duoi.length)return null;
+  const hang=duoi.filter(i=>Math.abs(i.y-duoi[0].y)<3).sort((a,b)=>a.x-b.x);
+  const cot=[];for(const h of it.filter(i=>i.y<=dau.y+8&&i.y>duoi[0].y+3).sort((a,b)=>b.y-a.y||a.x-b.x)){
+    const c=cot.find(c=>Math.abs(c.x-h.x)<24);if(c){c.ten+=" "+h.s;c.x=Math.min(c.x,h.x)}else cot.push({x:h.x,ten:h.s})}
+  cot.sort((a,b)=>a.x-b.x);if(hang.length!==cot.length)return null;
+  const ct={};cot.forEach((c,i)=>ct[c.ten]=so(hang[i].s));
+  const lay=re=>{const k=Object.keys(ct).find(k=>re.test(k));return k===undefined?null:ct[k]};
+  const tri_gia=lay(/^Trị giá/),thuc_nhan=lay(/^Tổng thu/);if(tri_gia==null||thuc_nhan==null)return null;
+  const td=it.find(i=>/^Tổng s ?ố đơn/.test(i.s)),sd=td&&it.filter(i=>i.y<td.y&&i.y>td.y-30&&Math.abs(i.x-td.x)<8&&/^\d+/.test(i.s))[0];
+  return {san:"grab",ngay:`${ng[3]}-${ng[2].padStart(2,"0")}-${ng[1].padStart(2,"0")}`,tri_gia,thuc_nhan,so_don:sd?parseInt(sd.s,10):null,chi_tiet:ct}}
+$("sanFile").addEventListener("change",async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;
+  if(file.size>10e6)return toast("File quá lớn (tối đa 10 MB)");
+  let v=null;if(/\.pdf$/i.test(file.name)){try{v=await docGrab(file)}catch(x){return toast("Không đọc được file PDF này: "+x.message)}}
+  if(v)return sanMo({...v,ten_file:file.name},`Đã đọc báo cáo GrabFood trong file ${file.name}. Xem lại số rồi bấm Lưu báo cáo.`);
+  sanMo({ten_file:file.name},`App chưa tự đọc được file ${file.name} (chưa có mẫu của loại này). Chọn sàn, ngày và gõ số theo file rồi bấm Lưu báo cáo.`)});
+$("sanTay").onclick=()=>sanMo({},"Gõ số theo báo cáo của sàn.");
+$("sanHuy").onclick=()=>{$("sanForm").hidden=true};
+for(const id of["sanTri","sanThuc"])$(id).addEventListener("blur",()=>{if($(id).value.trim())$(id).value=num($(id).value).toLocaleString("vi-VN")});
+$("sanLuu").onclick=async()=>{const v={ngay:$("sanNgay").value,san:$("sanSan").value,tri_gia:num($("sanTri").value),thuc_nhan:num($("sanThuc").value),so_don:Math.round(num($("sanDon").value)),chi_tiet:sanCt,ten_file:sanTenFile,ghi_chu:$("sanGhi").value.trim()||null};
+  if(!v.ngay)return toast("Chọn ngày bán");if(!$("sanTri").value.trim()||!$("sanThuc").value.trim())return toast("Nhập trị giá đơn và tiền thực nhận (không có đơn thì ghi 0)");
+  if(sanDs.some(r=>r.ngay===v.ngay&&r.san===v.san)&&!confirm(`Đã có báo cáo ${SAN[v.san]} ngày ${vnDate(v.ngay)}. Ghi đè?`))return;
+  $("sanLuu").disabled=true;const {error}=await sb.from("bao_cao_san").upsert(v,{onConflict:"ngay,san"});$("sanLuu").disabled=false;
+  if(error)return toast("Chưa lưu được: "+errMsg(error));toast(`Đã lưu báo cáo ${SAN[v.san]} ngày ${vnDate(v.ngay)}`);$("sanForm").hidden=true;$("dtM").value=v.ngay.slice(0,7);renderCa();loadSan()};
+$("sanT").addEventListener("click",async e=>{const b=e.target.closest("[data-xsan]");if(!b||!confirm("Xóa báo cáo này?"))return;
+  const {data,error}=await sb.from("bao_cao_san").delete().eq("id",b.dataset.xsan).select("id");if(error||!data?.length)return toast(error?errMsg(error):"Không có quyền");toast("Đã xóa");loadSan()});
+$("sanXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const m=$("dtM").value,rows=sanHang().reverse();
+  if(!rows.length)return toast("Tháng này chưa có báo cáo sàn");const aoa=[["Báo cáo sàn giao đồ ăn "+(m?"tháng "+m.slice(5)+"/"+m.slice(0,4):"")+" – Túc Tắc Tea"],[],["Ngày","Sàn","Số đơn","Khách trả","Sàn trừ","Thực nhận","Chốt ca ghi","Lệch","Ghi chú"]];
+  rows.forEach(({r,ghi,lech},i)=>{const n=4+i;aoa.push([new Date(r.ngay+"T00:00:00"),SAN[r.san],r.so_don,Number(r.tri_gia),{t:"n",f:`D${n}-F${n}`},Number(r.thuc_nhan),ghi??"",lech??"",r.ghi_chu||""])});
+  const L=3+rows.length;aoa.push(["","Cộng",...["C","D","E","F"].map(c=>({t:"n",f:`SUM(${c}4:${c}${L})`}))]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:"dd/mm/yyyy"});ws["!cols"]=[12,13,9,14,12,14,14,11,30].map(w=>({wch:w}));
+  for(let n=4;n<=L+1;n++)for(const c of"DEFGH"){const x=ws[c+n];if(x)x.z="#,##0"}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Báo cáo sàn");xuat(wb,`TucTacTea_BaoCaoSan_${m||"tat-ca"}.xlsx`)};
+
 /* ---------- công nợ nhà cung cấp ---------- */
 const nccK=n=>String(n||"").trim().toLowerCase();
 function congNo(){const M=new Map(),get=n=>{const k=nccK(n);if(!M.has(k))M.set(k,{ten:String(n||"").trim()||"(chưa ghi nhà cung cấp)",nhap:0,traNgay:0,traHang:0,traSau:0,ps:[]});return M.get(k)};
@@ -2349,9 +2430,9 @@ $("cvList").addEventListener("click",async e=>{const b=e.target.closest("button"
   const {data,error}=await sb.from("chuc_vu").delete().eq("id",id).select("id");
   if(error||!data?.length)return toast(error?errMsg(error):"Không xóa được");if(cvSua===id)$("cvForm").hidden=true;toast("Đã xóa chức vụ "+c.ten);loadPeople()});
 
-const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi",don_dong:"Đóng đơn đặt",don_bo:"Món không giao",ten_sapo:"Tên Sapo",cai_dat_bc:"Giờ gửi báo cáo",chuc_vu:"Chức vụ"};
+const ACT={INSERT:"Tạo",UPDATE:"Sửa",DELETE:"Xóa"},TBL={phieu:"Phiếu",hang:"Hàng hóa",nguoi_dung:"Nhân sự",chot_ca:"Chốt ca",mon:"Món",cong_thuc:"Công thức món",ban_mon:"Số ly bán",hop_khui:"Hộp đã khui",thu_chi:"Thu chi",don_dong:"Đóng đơn đặt",don_bo:"Món không giao",ten_sapo:"Tên Sapo",cai_dat_bc:"Giờ gửi báo cáo",chuc_vu:"Chức vụ",bao_cao_san:"Báo cáo sàn"};
 const TT_VIEC={dang_nhap:"Đăng nhập",xuat_excel:"Xuất file Excel",dat_lai_mk:"Đặt lại mật khẩu"};
-const NK_LOAI={"Phiếu":["phieu"],"Đơn đặt hàng":["don_dong","don_bo"],"Hàng hóa":["hang"],"Menu và công thức":["mon","cong_thuc","ten_sapo"],"Số ly và hộp khui":["ban_mon","hop_khui"],"Chốt ca":["chot_ca"],"Thu chi":["thu_chi"],"Nhân sự":["nguoi_dung","chuc_vu"],"Cài đặt":["cai_dat_bc"]};
+const NK_LOAI={"Phiếu":["phieu"],"Đơn đặt hàng":["don_dong","don_bo"],"Hàng hóa":["hang"],"Menu và công thức":["mon","cong_thuc","ten_sapo"],"Số ly và hộp khui":["ban_mon","hop_khui"],"Chốt ca":["chot_ca"],"Thu chi":["thu_chi"],"Báo cáo sàn":["bao_cao_san"],"Nhân sự":["nguoi_dung","chuc_vu"],"Cài đặt":["cai_dat_bc"]};
 const NK_COT={ten:"Tên",nhom:"Nhóm",dvt:"Đơn vị",ghi_chu:"Ghi chú",muc_toi_thieu:"Báo khi còn dưới",ma_vach:"Mã vạch",dv_dung:"Đơn vị khi pha",quy_doi:"Quy đổi",dung_sau_khui:"Khui dùng (ngày)",gia_nhap:"Giá nhập",gia:"Giá bán",dang_ban:"Đang bán",gio_ngay:"Giờ báo cáo ngày",gio_ky:"Giờ báo cáo tháng, năm",bat_ngay:"Gửi báo cáo ngày",bat_thang:"Gửi báo cáo tháng",bat_nam:"Gửi báo cáo năm",cap:"Mức quyền",mo_ta:"Ghi chú",quyen:"Được làm"};
 const gtri=v=>v==null?"trống":ROLE[v]?ROLE[v]:Array.isArray(v)?v.map(x=>QL[x]||x).join(", ")||"không có":v===true?"có":v===false?"không":v==null||v===""?"trống":Array.isArray(v)?v.join(", "):typeof v==="number"?fmtN(v):String(v);
 const doiGi=(c,m)=>!c||!m?"":Object.keys(NK_COT).filter(k=>k in m&&JSON.stringify(c[k])!==JSON.stringify(m[k])).map(k=>`${NK_COT[k]}: ${gtri(c[k])} → ${gtri(m[k])}`).join(" · ");
@@ -2362,6 +2443,7 @@ function diff(r){if(r.bang==="phieu"&&r.hanh_dong==="UPDATE")return (ST[r.cu?.tr
   if(r.bang==="hang"||r.bang==="mon")return [r.moi?.ten||r.cu?.ten,doiGi(r.cu,r.moi)].filter(Boolean).join(" · ");
   if(r.bang==="cai_dat_bc")return doiGi(r.cu,r.moi);
   if(r.bang==="chuc_vu")return [r.moi?.ten||r.cu?.ten,doiGi(r.cu,r.moi)].filter(Boolean).join(" · ");
+  if(r.bang==="bao_cao_san"){const x=r.moi||r.cu;return `${SAN[x?.san]||x?.san} ngày ${vnDate(x?.ngay)}: khách trả ${money(x?.tri_gia)}, thực nhận ${money(x?.thuc_nhan)}`}
   if(r.bang==="ten_sapo")return (r.moi||r.cu)?.ten||"";
   if(r.bang==="don_dong"||r.bang==="don_bo"){const x=r.moi||r.cu;return "Đơn "+(phieu.find(p=>p.id===x?.don_id)?.so||"")+(x?.k!=null?", dòng "+(x.k+1):"")+(x?.ly_do?" · "+x.ly_do:"")}
   if(r.bang==="cong_thuc"){const x=r.moi||r.cu;return `${x?.mon_ma}: ${items.get(x?.hang_ma)?.ten||x?.hang_ma} ${r.cu&&r.moi?fmtN(r.cu.luong)+" → ":""}${fmtN(x?.luong)}`}
@@ -2429,7 +2511,7 @@ $("ccSave").onclick=async()=>{const ngay=$("ccNgay").value;if(!ngay)return toast
 function caThang(){const m=$("dtM").value;return ca.filter(r=>!m||r.ngay.startsWith(m)).sort((a,b)=>a.ngay.localeCompare(b.ngay))}
 function kpi(el,arr){$(el).innerHTML=arr.map(([v,t,c])=>`<div class="${c||""}"><b>${v}</b><span>${t}</span></div>`).join("")}
 const tbDon=(t,d)=>d?fmtM(Math.round(t/d)):"–";
-function renderCa(){if(!role||role==="moi")return;const rows=caThang(),S=k=>rows.reduce((s,r)=>s+Number(r[k]||0),0);
+function renderCa(){if(!role||role==="moi")return;queueMicrotask(renderSan);const rows=caThang(),S=k=>rows.reduce((s,r)=>s+Number(r[k]||0),0);
   const tong=S("tong"),tq=S("tai_quan"),ap=S("app"),don=S("so_don"),max=Math.max(1,...rows.map(r=>Number(r.tong)));
   kpi("dtKpi",[[fmtM(tong),"Tổng doanh thu tháng","money"],[fmtM(tq),"Tại quán · "+pct(tq,tong),"q"],[fmtM(ap),"App giao đồ ăn · "+pct(ap,tong),"a"],
     [don.toLocaleString("vi-VN"),`Số đơn (quán\u00a0${S("so_don_quan")} · app\u00a0${S("so_don_app")})`],[tbDon(tong,don),"Trung bình / đơn"],[rows.length?fmtM(Math.round(tong/rows.length)):"–","TB / ngày ("+rows.length+" ngày)"],[S("so_don_huy")+" · "+fmtM(S("tien_huy")),"Đơn hủy",S("so_don_huy")?"bad":""]]);
