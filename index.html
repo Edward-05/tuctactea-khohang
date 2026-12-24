@@ -714,13 +714,19 @@ button.knh{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10
 .knf label{display:block;margin:0;font-size:12px;min-width:0}.knf input{width:100%;min-width:0}.knf .ca{grid-column:1/-1;margin:0}.knf .gh{grid-column:span 3}
 .knf .knv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}.knv code{font-size:13px;overflow-wrap:anywhere}
 .kn.thieuhang .knm{color:var(--wait)}.kn.thieuhang .knd{background:var(--wait);border-color:var(--wait)}.knn .knchua{color:var(--wait)}
-.knbu{margin:8px 0;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:6px}.knbu ul{margin:6px 0;padding-left:18px}
+#pDon.dangnhan>.help,#pDon.dangnhan>.datbar,#pDon.dangnhan>#donDs{display:none}
+@media (max-width:760px){.nhan #knNut button{flex:1 1 0;min-width:0}}
+.knbuoc{margin:0 0 8px;font-weight:700;color:var(--brand)}
+#knNut{position:sticky;bottom:0;z-index:4;background:#fff;padding:8px 0;border-top:1px solid var(--line)}
+.kndem{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px}.kndem .n-thieu,.kndem .n-thoi{color:var(--wait)}.kndem .n-ok{color:var(--ok)}
+#view table.kndc{width:100%;border-collapse:collapse;margin:0;font-size:14px}#view table.kndc th,#view table.kndc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:normal}
+#view table.kndc .n{text-align:right;white-space:nowrap;width:1%}.kndc tr.nh th{background:var(--soft);font-size:13px}.kndc tr[data-i]{cursor:pointer}
+.kndc .n-thieu .le,.kndc .n-thoi .le,.kndc .n-du .le{color:var(--wait);font-weight:700}.kndc .n-ok .le{color:var(--ok);font-weight:700}
 .knf input.q{font-weight:700;border-color:var(--brand)}
 .knk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.knk select{width:auto}
 .nhan .kq{font-weight:700;font-size:13px;white-space:nowrap}.nhan .kq.t{color:var(--wait)}.nhan .kq.d{color:var(--ok)}.nhan .kq.h{color:var(--no)}.nhan select.cho.thoi{border-color:var(--no);color:var(--no)}
 .knn{display:flex;flex-wrap:wrap;gap:8px}
 .nhan .tong{font-size:17px;margin:12px 0 0}
-.knxn{border:2px solid var(--brand);border-radius:12px;padding:12px 14px;margin:12px 0 0;background:var(--brand2)}.knxn ul{margin:8px 0;padding-left:18px}.knxn li.t{color:var(--wait)}
 @media(max-width:760px){
   .nhan .bd{padding:8px 10px}
   .knbar{top:-8px}.knbar>b{flex:1 1 auto}.knfind>input{flex:1 1 100%}.knloc{width:100%}.knloc button{flex:1}
@@ -862,7 +868,7 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
     </div>
 
     <div class="pane" id="pDon">
-    <p class="help"><b>1.</b> Ghi đơn: hàng gì, bao nhiêu, giá bao nhiêu. <b>2.</b> Hàng giao tới, bấm <b>Nhận hàng</b> rồi đếm. <b>3.</b> Bấm xác nhận, kho tự cộng đúng <b>số thực nhận</b>. Đơn chưa nhận thì chưa cộng vào kho.</p>
+    <p class="help"><b>1.</b> Ghi đơn: hàng gì, bao nhiêu, giá bao nhiêu. <b>2.</b> Hàng giao tới, bấm <b>Nhận hàng</b> rồi kiểm từng món. <b>3.</b> Bấm xác nhận, kho tự cộng đúng <b>số thực nhận</b>. Đơn chưa nhận thì chưa cộng vào kho.</p>
     <div id="nhanBox"></div>
     <div class="datbar"><button class="pri" id="donMoi" type="button">+ Đơn đặt hàng mới</button><button id="donFile" type="button">Nhập đơn từ file Excel</button><select id="donLoc" aria-label="Lọc đơn" style="width:auto"><option value="">Đơn đang chờ giao</option><option value="all">Tất cả đơn</option></select><span class="meta" id="donMeta"></span></div>
     <div id="donDs"></div>
@@ -2468,21 +2474,29 @@ $("donDs").addEventListener("click",async e=>{const b=e.target.closest("button")
 let nhanD=null;
 function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không còn chờ giao");nhanD={id:p.id,lan:o.lan.length};
   $("nhanBox").innerHTML=`<div class="nhan"><div class="hd"><b>Nhận hàng: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, đặt ngày ${vnDate(p.ngay)}</span></div><div class="bd">
-    <p class="help">Quét mã vạch (hoặc bấm vào tên món), ghi số thực nhận, HSD, NSX rồi bấm <b>Đã kiểm</b>. Số đã kiểm được lưu lại, <b>chưa cộng vào kho</b> cho tới khi bấm xác nhận ở cuối.</p>
+    <p class="knbuoc" id="knBuoc"></p><div id="knB1">
+    <p class="help">Quét mã vạch (hoặc bấm vào tên món), ghi số thực nhận, HSD, NSX rồi bấm <b>Đã kiểm</b>. Kiểm xong bấm <b>Xem đối chiếu</b>. <b>Chưa cộng vào kho</b> ở bước này.</p>
     <div class="knbar"><b id="knDem"></b><button type="button" id="knQuet" class="pri scanbtn">Quét mã vạch</button></div>
     <div class="knfind"><input id="knTim" type="search" placeholder="Tìm tên món" aria-label="Tìm món trong đơn">
       <span class="knloc"><button type="button" data-f="" aria-pressed="true">Tất cả</button><button type="button" data-f="chua" aria-pressed="false">Chưa kiểm</button><button type="button" data-f="xong" aria-pressed="false">Đã kiểm</button></span></div>
     <div id="nhDong"></div>
     <div class="row"><button type="button" id="nhThem">+ Hàng giao thêm ngoài đơn</button><button type="button" id="nhDu">Đánh dấu tất cả đã giao đủ</button></div>
+    <div class="row nut" id="knNut"><button type="button" class="pri" id="nhXong">Xem đối chiếu</button><button type="button" id="nhBo">Để sau</button></div></div>
+    <div id="knB2" hidden><div id="knBang"></div>
     <div class="grid"><div><label for="nhNgay">Ngày nhận</label><input type="date" id="nhNgay" value="${today()}"></div><div><label for="nhTien">Tổng tiền hóa đơn (₫)</label><input id="nhTien" inputmode="numeric" placeholder="để trống thì lấy tổng ở dưới"></div>
       <div><label for="nhTra">Đã trả ngay (₫)</label><input id="nhTra" inputmode="numeric" placeholder="0 = chưa trả, còn nợ"></div><div><label for="nhHan">Hạn trả tiền còn nợ</label><input type="date" id="nhHan"></div></div>
     <label for="nhGhi">Ghi chú</label><input id="nhGhi" placeholder="vd: thùng bị móp, đã báo nhà cung cấp">
     <p class="tong" id="nhTong"></p>
-    <div class="row nut" id="knNut"><button type="button" class="pri" id="nhXong">Đã nhận hàng</button><button type="button" id="nhBo">Để sau</button></div>
-    <div class="knxn" id="knXn" hidden></div></div></div>`;
+    <div class="row nut" id="knXn"></div></div></div></div>`;
+  /* đang nhận hàng: ẩn danh sách đơn cho đỡ rối */
+  $("pDon").classList.add("dangnhan");knBuoc(1);
+  /* nút cuối màn kiểm dính sát đáy vùng cuộn */
+  let sc=$("nhanBox").parentElement;while(sc&&!/(auto|scroll)/.test(getComputedStyle(sc).overflowY))sc=sc.parentElement;
+  if(sc){const n=document.querySelector("nav"),r=n?.getBoundingClientRect(),che=r&&getComputedStyle(n).position==="fixed"&&r.top>innerHeight/2?Math.max(0,sc.getBoundingClientRect().bottom-r.top):0;
+    $("knNut").style.bottom=che-parseFloat(getComputedStyle(sc).paddingBottom)+"px"}
   for(const l of o.dong)if(l.con){const t=nhanDong(l),d=donTick.get(p.id+"|"+l.k);if(d)knDien(t,d.du_lieu)}
   $("nhThem").onclick=()=>{const t=nhanDong(null);knLoc("");knMo(t);t._chon.focus()};
-  $("nhBo").onclick=()=>{nhanD=null;$("nhanBox").innerHTML=""};
+  $("nhBo").onclick=dongNhan;
   $("nhDu").onclick=async()=>{const ds=knDs().filter(t=>t._l&&!t.classList.contains("xong"));for(const t of ds)knDien(t,null);nhanTinh();await knLuu(ds)};
   $("knQuet").onclick=knQuet;$("knTim").oninput=()=>knLoc();
   /* thanh quét dính ngay dưới hàng tab, không đè lên tab */
@@ -2491,6 +2505,16 @@ function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không c
   for(const id of["nhTien","nhTra"])$(id).addEventListener("blur",()=>{if($(id).value.trim())$(id).value=num($(id).value).toLocaleString("vi-VN")});
   $("nhDong").oninput=nhanTinh;$("nhTien").oninput=nhanTinh;$("nhXong").onclick=nhanHoi;nhanTinh();$("nhanBox").firstElementChild.scrollIntoView({behavior:"smooth",block:"start"})}
 const knDs=()=>[...$("nhDong")?.children||[]];
+function dongNhan(){nhanD=null;$("nhanBox").innerHTML="";$("pDon").classList.remove("dangnhan")}
+function knBuoc(n){$("knB1").hidden=n!==1;$("knB2").hidden=n!==2;$("knBuoc").textContent=n===1?"Bước 1/2: Kiểm hàng":"Bước 2/2: Đối chiếu với đơn đặt hàng";$("nhanBox").firstElementChild.scrollIntoView({block:"start"})}
+/* bước 2: bảng Cần / Nhận / Lệch, món lệch lên đầu; bấm vào dòng để quay lại sửa */
+const KN_NHOM=[["thieu","Thiếu, chờ giao bù"],["thoi","Thiếu, không giao nữa"],["chua","Chưa kiểm: không cộng kho, vẫn chờ giao"],["du","Dư so với đơn"],["ngoai","Ngoài đơn"],["ok","Giao đủ"]];
+function veDoiChieu(){const ds=knDs(),R=ds.map((t,i)=>{const l=t._l,x=t.classList.contains("xong");if(!l&&!x)return null;const can=l?l.con:0,sl=x?num(t._sl.value):0;
+    return {i,x,can,sl,ten:t._it?.ten||l?.ten||"",dv:l?.dvt||t._it?.dvt||"",le:+(sl-can).toFixed(4),nhom:!x?"chua":!l?"ngoai":sl<can?(t._cho.value?"thoi":"thieu"):sl>can?"du":"ok",co:!!l}}).filter(Boolean);
+  $("knBang").innerHTML=`<p class="kndem">${KN_NHOM.map(([k,n])=>{const c=R.filter(r=>r.nhom===k).length;return c?`<span class="n-${k}">${n.split(/[,:]/)[0]}${k==="thoi"?" hẳn":""} <b>${c}</b></span>`:""}).join("")}</p>
+    <table class="kndc"><thead><tr><th>Hàng</th><th class="n">Cần</th><th class="n">Nhận</th><th class="n">Lệch</th></tr></thead>${KN_NHOM.map(([k,n])=>{const g=R.filter(r=>r.nhom===k);return g.length?`<tbody class="n-${k}"><tr class="nh"><th colspan="4">${n} (${g.length})</th></tr>${g.map(r=>`<tr data-i="${r.i}"><td>${esc(r.ten)} <span class="meta">${esc(r.dv)}</span></td><td class="n">${r.co?fmtN(r.can):"–"}</td><td class="n">${r.x?fmtN(r.sl):"–"}</td><td class="n le">${!r.x||!r.co?"–":r.le<0?"−"+fmtN(-r.le):r.le>0?"+"+fmtN(r.le):"✓"}</td></tr>`).join("")}</tbody>`:""}).join("")}</table>
+    <p class="meta">Bấm vào một món để quay lại sửa.</p>`;
+  $("knBang").querySelector("table").onclick=e=>{const r=e.target.closest("tr[data-i]");if(!r)return;knBuoc(1);knLoc("");knMo(knDs()[+r.dataset.i])}}
 function nhanDong(l){const t=document.createElement("div"),i=l&&items.get(l.ma),g=l?.don_gia;t._l=l;t._it=i||null;t.className="kn";
   t.innerHTML=`<button type="button" class="knh" aria-expanded="false"><span class="knd" aria-hidden="true"></span><span class="knt">${i?`${tag(i.nhom)} ${esc(i.ten)}`:l?esc(l.ten):"Hàng ngoài đơn"}</span><span class="knc">${l?`cần ${fmtN(l.con)} ${esc(l.dvt)}`:"ngoài đơn"}</span><span class="knm"></span></button>
     <div class="knf" hidden>${i?"":`<label class="ca">${l?"Chưa có trong Hàng hóa, chọn hàng tương ứng":"Hàng"}<input list="dlItems" class="c" placeholder="Gõ mã hoặc tên hàng"></label>`}
@@ -2557,7 +2581,7 @@ function nhanTinh(){let tong=0,xong=0;const ds=knDs();for(const t of ds){const v
     if(th){const m=t.querySelector(".knm"),cho=t._cho.value?"không giao nữa":"chờ giao bù";m.textContent=sl?m.textContent.replace(" · không giao phần thiếu","")+` · thiếu ${fmtN(+(t._l.con-sl).toFixed(4))} ${dv}, ${cho}`:`Chưa giao ${fmtN(t._l.con)} ${dv}, ${cho}`}}
   const hd=num($("nhTien").value);$("knDem").textContent=`Đã kiểm ${xong}/${ds.length}`;
   $("nhTong").innerHTML=`Tổng tiền hàng đã kiểm: <b>${fmtM(tong)}</b>${hd&&hd!==tong?` <span class="meta">(hóa đơn ghi ${fmtM(hd)}, lệch ${fmtM(Math.abs(hd-tong))})</span>`:""}`;
-  $("knXn").hidden=true;$("knNut").hidden=false;return {tong}}
+  if(!$("knB2").hidden)veDoiChieu();return {tong}}
 function nhanGom(){const dong=[],p_bo=[],ks=[];let loi="",du=0,thieu=0,chua=0;
   for(const t of knDs()){const l=t._l;if(!t.classList.contains("xong")){if(l)chua++;continue}
     const e=knLoi(t),sl=num(t._sl.value);if(e){t.classList.add("loi");loi=loi||e;continue}
@@ -2567,14 +2591,10 @@ function nhanGom(){const dong=[],p_bo=[],ks=[];let loi="",du=0,thieu=0,chua=0;
 /* bước 1: xem lại rồi mới xác nhận */
 function nhanHoi(){const g=nhanGom();if(g.loi){knLoc("");return toast(g.loi)}
   if(!g.dong.length)return toast("Chưa kiểm món nào có hàng. Quét hoặc bấm vào món để kiểm trước.");
-  const {tong}=nhanTinh(),chu=role==="chu",ngoai=g.dong.filter(x=>x.k==null).length,b=$("knXn");
-  b.innerHTML=`<b>Xác nhận nhập kho ${g.dong.length} mặt hàng, ${fmtM(num($("nhTien").value)||tong)}?</b>
-    <ul><li>${g.du} món giao đủ${ngoai?`, ${ngoai} món ngoài đơn`:""}</li>${g.thieu?`<li class="t">${g.thieu} món thiếu${g.p_bo.length?`, trong đó ${g.p_bo.length} món không giao nữa`:""}</li>`:""}${g.chua?`<li class="t">${g.chua} món <b>chưa kiểm</b>: không cộng kho, đơn vẫn chờ giao các món này</li>`:""}</ul>
-    <div class="row nut"><button type="button" class="pri" id="nhOk">${chu?"Xác nhận, cộng vào kho":"Gửi phiếu nhận hàng để duyệt"}</button><button type="button" id="knLai">Quay lại kiểm tiếp</button></div>`;
-  const bu=knDs().filter(t=>t._l&&t.classList.contains("xong")&&!t._cho.value&&num(t._sl.value)<t._l.con).map(t=>({ten:t._l.ten,sl:+(t._l.con-num(t._sl.value)).toFixed(4),dvt:t._l.dvt}));
-  if(bu.length){const x=document.createElement("div");x.className="knbu";x.innerHTML=`<b>Báo nhà cung cấp giao bù ${bu.length} món:</b><ul>${bu.map(l=>`<li>${esc(l.ten)}: ${fmtN(l.sl)} ${esc(l.dvt||"")}</li>`).join("")}</ul><button type="button">Chép tin báo thiếu (gửi Zalo)</button>`;
-    x.querySelector("button").onclick=()=>chepTin(tinThieu(phieu.find(p=>p.id===nhanD.id),bu));b.querySelector(".nut").before(x)}
-  b.hidden=false;$("knNut").hidden=true;$("nhOk").onclick=nhanGui;$("knLai").onclick=()=>{b.hidden=true;$("knNut").hidden=false};b.scrollIntoView({behavior:"smooth",block:"center"})}
+  const bu=knDs().filter(t=>t._l&&t.classList.contains("xong")&&!t._cho.value&&num(t._sl.value)<t._l.con).map(t=>({ten:t._l.ten,sl:+(t._l.con-num(t._sl.value)).toFixed(4),dvt:t._l.dvt})),b=$("knXn");
+  b.innerHTML=`<button type="button" class="pri" id="nhOk">${role==="chu"?`Xác nhận, cộng ${g.dong.length} món vào kho`:"Gửi phiếu nhận hàng để duyệt"}</button>${bu.length?`<button type="button" id="knBao">Chép tin báo thiếu ${bu.length} món (gửi Zalo)</button>`:""}<button type="button" id="knLai">Quay lại kiểm tiếp</button>`;
+  if(bu.length)$("knBao").onclick=()=>chepTin(tinThieu(phieu.find(p=>p.id===nhanD.id),bu));
+  $("nhOk").onclick=nhanGui;$("knLai").onclick=()=>knBuoc(1);knBuoc(2);veDoiChieu()}
 async function nhanGui(){const {dong,p_bo,ks,loi}=nhanGom();if(loi)return toast(loi);if(!dong.length)return toast("Chưa nhận mặt hàng nào.");
   const tong=knDs().reduce((a,t)=>a+(t.classList.contains("xong")?Math.round(num(t._sl.value)*num(t._g.value)):0),0),ngay=$("nhNgay").value||today(),tien=num($("nhTien").value)||tong,da_tra=num($("nhTra").value);if(da_tra>tien)return toast("Số đã trả lớn hơn tổng tiền");
   const p_nhap={so:"NH-"+ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),ngay,tien,da_tra,han_tra:$("nhHan").value||null,ghi_chu:$("nhGhi").value.trim(),dong};
@@ -2582,7 +2602,7 @@ async function nhanGui(){const {dong,p_bo,ks,loi}=nhanGom();if(loi)return toast(
   if(error){$("nhOk").disabled=false;return toast("Chưa lưu được: "+errMsg(error))}
   /* xoá số đã kiểm của các món vừa nhận, để lần giao sau kiểm lại */
   if(ks.length)await sb.from("don_tick").delete().eq("don_id",don).in("k",ks);
-  toast(data==="ok"?`Đã cộng ${dong.length} mặt hàng vào kho`:`Đã gửi ${p_nhap.so}. Trưởng ca hoặc chủ quán duyệt xong thì cộng vào kho`);nhanD=null;$("nhanBox").innerHTML="";loadPhieu();loadTon()}
+  toast(data==="ok"?`Đã cộng ${dong.length} mặt hàng vào kho`:`Đã gửi ${p_nhap.so}. Trưởng ca hoặc chủ quán duyệt xong thì cộng vào kho`);dongNhan();loadPhieu();loadTon()}
 
 /* ---------- cần đặt hàng (tự cập nhật theo tồn kho) ---------- */
 const datSua=new Map(),datBo=new Set(),datChon=new Set();

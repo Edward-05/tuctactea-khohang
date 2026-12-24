@@ -176,6 +176,7 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Chạy `supabase/023_kiem_nhan.sql`. Số đã kiểm (thực nhận, giá, HSD, NSX, số lô) lưu ở `don_tick.du_lieu`, chỉ cộng kho khi xác nhận.
 - Mở một món có ô "Quét lưu mã vạch" (chủ, quản lý): quét một lần, lần sau nhận ra. Món không có mã thì bỏ qua.
 - Thiếu hàng: ghi số thực nhận ít hơn hoặc bấm "Chưa giao món này"; "Chép tin báo thiếu" tạo tin gửi nhà cung cấp.
+- Hai bước: kiểm từng món, rồi "Xem đối chiếu" (bảng Cần / Nhận / Lệch) và xác nhận. Danh sách đơn được ẩn trong lúc nhận.
 
 ### Số lô, ngày sản xuất, chi tiết món
 - Phiếu Nhập hàng và màn Nhận hàng có ô Số lô, NSX (lưu trong `phieu.dong[].so_lo`, `.nsx`), để trống được.
