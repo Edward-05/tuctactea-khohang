@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* iPhone tự phóng to khi chạm ô chữ dưới 16px: chặn lại, vẫn phóng to bằng 2 ngón được */if(/iPhone|iPad|iPod/.test(navigator.userAgent))document.querySelector("meta[name=viewport]").content+=",maximum-scale=1"</script>
 <meta name="robots" content="noindex,nofollow">
 <title>Phiếu kho Túc Tắc Tea</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -596,6 +597,108 @@ input,select,textarea{padding-left:12px}
 .don tr.daco td{background:#eef8f0}.nhan .dau{display:inline-block;color:var(--ok);font-weight:700;font-size:12px;white-space:nowrap}
 .tickbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line)}
 @media(max-width:760px){.don .tick{min-height:40px}.don .tick input{width:24px;height:24px;flex-basis:24px}.don tr.daco{background:#eef8f0}}
+/* ===== Điện thoại gọn (2026-12-24): chữ, ô, nút nhỏ lại để thấy nhiều dòng ===== */
+@media(max-width:760px){
+  body,body.shell{font-size:14px}
+  input,select,textarea,button,#view .filebtn{font-size:14px}
+  body.shell #view input:not([type=checkbox]):not([type=radio]):not([type=file]),body.shell #view select{min-height:36px!important;height:36px;padding-top:4px;padding-bottom:4px;min-width:0;max-width:100%}
+  textarea{min-height:56px}
+  /* iPhone: ô ngày tự giãn rộng hơn khung nếu để kiểu mặc định */
+  input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;line-height:26px;text-align:left}
+  input::-webkit-date-and-time-value{text-align:left;margin:0}
+  #view button,#view .filebtn{min-height:34px!important;padding:4px 10px;border-radius:8px}
+  #view #send,#view .nhan .nut button{min-height:42px!important}
+  body.shell .sendrow{margin-inline:-8px;padding:8px}
+  #view summary{min-height:36px;padding:6px 10px}
+  #view #loai.seg button{min-height:38px!important;padding:4px 8px;font-size:13px}
+  #view label{font-size:12px;margin-top:6px}
+  #view h2.sec{font-size:15px;margin:14px 0 6px}
+  #view .help,#view .note,#view .meta,#view>section>p{font-size:12px;line-height:1.4}
+  #view .note{padding:6px 10px}
+  #phead{gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+  #phead .pic{width:30px;height:30px;flex-basis:30px;border-radius:8px}#phead .pic svg{width:18px;height:18px}
+  #phead h2{font-size:16px}#phead p{display:none}
+  body.shell #view{padding:8px 8px calc(70px + env(safe-area-inset-bottom))}
+  body.shell .sendrow,body.shell .mnLuu{bottom:-18px}
+  nav a.p,#navMore{min-height:50px;padding:3px 2px;font-size:11px}nav svg{width:20px;height:20px}
+  /* tab: 4 ô một hàng */
+  #view .tabs{gap:5px;margin-bottom:8px;padding-top:4px}
+  #view .tabs button{flex:1 1 22%;min-width:0;min-height:36px;padding:3px 4px;font-size:11.5px;line-height:1.25;white-space:normal;justify-content:center;text-align:center}
+  #view .tabs button{position:relative}
+  #view .tabs .n{position:absolute;top:-4px;right:-2px;margin:0;font-size:10px;min-width:16px;line-height:16px;padding:0 4px;border-radius:8px}
+  /* ô số tổng */
+  #view .kpi>div{padding:6px 10px}#view .kpi b{font-size:15px}#view .kpi span{font-size:11px}
+  #view .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #view .sum button{padding:4px;min-width:0;text-align:center;border-radius:0}#view .sum button b{font-size:17px}#view .sum button .meta{font-size:11px}
+  #view .filters{padding:8px;gap:4px 8px;margin-block:8px}#view .filters label{margin-top:0}
+  #view .thang button{padding:4px 6px;min-height:0}#view .thang b{font-size:12px}#view .thang span{font-size:11px}
+  #view .card .hd,#view .datg .hd{padding:6px 8px;gap:4px 8px}#view .card .bd{padding:6px 8px 8px}
+  #view table{font-size:13px}
+  /* hàng trong kho */
+  #view table#tk tbody tr{grid-template-columns:auto auto minmax(0,1fr) auto!important;gap:2px 8px;padding:6px 8px;align-items:center}
+  #view table#tk td:nth-child(3){grid-column:1/4;grid-row:1;order:0;font-size:13.5px}
+  #view table#tk td:nth-child(4){grid-column:4;grid-row:1;order:0;font-size:14px;white-space:nowrap}
+  #view table#tk td:nth-child(1){grid-column:1;grid-row:2;order:0}
+  #view table#tk td:nth-child(2){grid-column:2;grid-row:2;order:0;font-size:11px}#view table#tk td:nth-child(2)::before,#view table#tk td:nth-child(8){display:none!important}
+  #view table#tk td:nth-child(7){grid-column:3;grid-row:2;order:0}
+  #view table#tk td:nth-child(6){grid-column:4;grid-row:2;order:0;gap:4px;font-size:11px;justify-content:flex-end}
+  #view table#tk td:nth-child(6)::before{content:"Báo dưới"!important;font-size:11px}
+  #view table.cardtbl#tk .minIn{width:64px;flex:0 0 64px;min-height:28px;height:28px;font-size:13px;padding:2px 6px}
+  /* đơn đặt hàng: tên một dòng, số nằm liền nhau ở dòng dưới */
+  #view .datg.don tbody tr{display:flex;flex-wrap:wrap;gap:0 10px;padding:5px 8px;align-items:center}
+  #view .datg.don tbody td{display:block;font-size:12px;padding:0;white-space:nowrap}
+  #view .datg.don tbody td:nth-child(1){flex:1 0 100%;font-size:13px;white-space:normal}
+  #view .datg.don tbody td[data-l]::before{display:inline;content:attr(data-l) " ";font-size:11px}
+  #view .datg.don tbody tr[hidden]{display:none}
+  #view .don .tick{min-height:28px;gap:8px}#view .don .tick input{width:20px;height:20px;flex-basis:20px}
+  #view .don .mini{display:inline-block;margin:0 0 0 6px;min-height:24px;padding:0 6px;font-size:11px}
+  #view .don .ft,#view .tickbar{padding:6px 8px;gap:6px 10px}#view .don .ft .sp button{min-height:36px}
+  /* nhận hàng */
+  #view .nhan tbody tr{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 8px;padding:6px 0}#view .nhan td:nth-child(1){grid-column:1/-1;font-size:13px}
+  #view .nhan td:nth-child(2),#view .nhan td:nth-child(4),#view .nhan td:nth-child(6){grid-row:2;font-size:12px;align-self:center}
+  #view .nhan td:nth-child(2){grid-column:1/3}#view .nhan td:nth-child(4){grid-column:3/5}#view .nhan td:nth-child(6){grid-column:5/7;text-align:right}
+  #view .nhan td:nth-child(3){grid-row:3;grid-column:1/4}#view .nhan td:nth-child(5){grid-row:3;grid-column:4/7}
+  #view .nhan td:nth-child(7){grid-row:4;grid-column:1/4}#view .nhan td:nth-child(8){grid-row:4;grid-column:4/7}
+  #view .nhan td[data-l]:not(:empty)::before{font-size:11px;margin-bottom:0}#view .nhan td:nth-child(3) input{font-size:15px}
+  #view .nhan select.cho{min-height:36px;font-size:13px}
+  /* nhập hàng theo tháng */
+  #view table#nhDs tbody tr{grid-template-columns:minmax(0,1fr) auto!important;gap:1px 8px;padding:6px 8px}
+  #view table#nhDs td:nth-child(1){grid-column:1;grid-row:1;font-weight:600}
+  #view table#nhDs td:nth-child(5){grid-column:2;grid-row:1;font-weight:700;text-align:right!important;white-space:nowrap}
+  #view table#nhDs td:nth-child(4){grid-column:1/-1;grid-row:3;font-size:12px}
+  #view table#nhDs td:nth-child(2),#view table#nhDs td:nth-child(6){font-size:11px;color:var(--mut)}
+  #view table#nhDs td:nth-child(3){text-align:right!important;font-size:12px}
+  #view table#nhHang tbody tr{display:flex!important;flex-wrap:wrap;gap:0 6px;padding:5px 8px;align-items:baseline}
+  #view table#nhHang td:nth-child(1){order:0}#view table#nhHang td:nth-child(2){order:1;flex:1 1 55%;min-width:0}
+  #view table#nhHang td:nth-child(3){order:2;margin-left:auto}#view table#nhHang td:nth-child(4){order:3}
+  #view table#nhHang td:nth-child(5),#view table#nhHang td:nth-child(6){order:4;font-size:11px;color:var(--mut)}
+  #view table#nhHang td:nth-child(5){flex-basis:auto}#view table#nhHang td:nth-child(5)::after{content:" lần nhập, gần nhất"}
+  #view table#nhHang td.empty{flex:1}#view table#nhHang td.empty::after{content:none}
+  /* hàng hóa */
+  #view #groups table.stack tbody tr{display:flex;flex-wrap:wrap;gap:0 8px;padding:5px 8px;border-bottom:1px solid var(--line);align-items:baseline}
+  #view #groups table.stack td{display:block;padding:0;font-size:11.5px;color:var(--mut)}
+  #view #groups table.stack td::before{content:none}
+  #view #groups table.stack td:nth-child(2){order:-1;flex:1 0 100%;font-size:13.5px;font-weight:600;color:var(--ink)}
+  #view #groups table.stack td:nth-child(3)::before{content:"ĐVT ";float:none;width:auto;margin:0}
+  /* lịch sử, bảng dạng nhãn: cột nhãn hẹp lại */
+  #view table.stack:not(.cardtbl) tbody td{padding-block:0;padding-inline:6em 8px;font-size:12px}
+  #view table.stack:not(.cardtbl) tbody td::before{width:5.5em;margin-inline-start:-5.5em;font-size:11px}
+  #view #groups table.stack tbody td{padding:0;font-size:11.5px}
+  #view table.stack:not(.cardtbl) td.empty{padding-inline:8px!important}
+  #view #nhat-ky table.stack tbody td:first-child{padding-inline:8px}#view #nhat-ky table.stack tbody td:first-child::before{content:none}
+  #view .nhan td input[type=date]{padding-inline:6px}
+  /* doanh thu từng ngày: 3 cột */
+  #view table#dt tbody tr,#view table#dt tfoot tr{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #view table#dt td:nth-child(1){grid-column:1/3!important;font-size:13px}#view table#dt td:nth-child(10){grid-column:3!important;font-size:14px}
+  #view table#dt td:nth-child(n){font-size:11.5px}#view table#dt td:nth-child(1){font-size:13px}#view table#dt td:nth-child(10){font-size:14px}
+  #view table#dt td:nth-child(n)::before{display:inline!important;font-size:10.5px}
+  /* cần đặt hàng */
+  #view .datg:not(.don) tbody tr{gap:0 8px;padding:5px 8px}
+  /* thẻ chung khác */
+  #view table.cardtbl tbody tr,#view table.cardtbl tfoot tr{padding:6px 8px;gap:2px 8px}
+  #view table.cardtbl td:nth-child(n){line-height:1.35}
+  #view .stack:not(.cardtbl) td{line-height:1.35}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>/* bảng còn rộng hơn khung thì thu nhỏ vừa khung (không dưới 75%) */
@@ -1411,7 +1514,7 @@ const tag=g=>`<span class="tag t-${GROUPS[g]?g:"X"}">${esc(g||"—")}</span>`;
 function linesHtml(p){if(p.loai==="HD")return `<div style="padding-top:6px">Mã đơn Sapo: <b>${esc(p.ma_don)}</b>${p.tien?" · "+esc(money(p.tien)):""}</div>`;
   const H=(p.dong||[]).some(l=>l.hsd),G=(p.dong||[]).some(l=>l.don_gia);
   return `<table class="stack tbl cardtbl lns"><thead><tr><th>Nhóm</th><th>Mã</th><th>Hàng</th><th class="n">SL</th>${H?"<th>Hạn sử dụng</th>":""}<th>Ghi chú</th>${G?`<th class="n">${p.loai==="DH"?"Giá đặt":"Giá nhập"}</th>`:""}</tr></thead><tbody>`+
-    (p.dong||[]).map(l=>`<tr><td>${tag(l.nhom)}</td><td>${esc(l.ma)}</td><td>${esc(l.ten)}</td><td class="n">${esc(l.sl)} ${esc(l.dvt)}</td>${H?`<td>${vnDate(l.hsd)}</td>`:""}<td>${esc(l.ghi_chu)}</td>${G?`<td class="n">${l.don_gia?fmtN(l.don_gia)+" đ":""}</td>`:""}</tr>`).join("")+`</tbody></table>`+
+    (p.dong||[]).map(l=>`<tr><td>${tag(l.nhom)}</td><td>${esc(l.ma)}</td><td>${esc(l.ten)}</td><td class="n">${fmtN(l.sl)} ${esc(l.dvt)}</td>${H?`<td>${vnDate(l.hsd)}</td>`:""}<td>${esc(l.ghi_chu)}</td>${G?`<td class="n">${l.don_gia?fmtN(l.don_gia)+" đ":""}</td>`:""}</tr>`).join("")+`</tbody></table>`+
     (p.loai==="NH"&&(p.da_tra||p.han_tra)?`<div class="meta" style="padding-top:4px">Đã trả ngay ${fmtM(p.da_tra||0)}${p.han_tra?` · hạn trả phần còn lại ${vnDate(p.han_tra)}`:""}</div>`:"")}
 function card(p,mode){const s=p.trang_thai,k=LOAI[p.loai]?p.loai:"KH";
   return `<article class="card c-${k}"><div class="hd"><span class="k">${esc(LOAI[p.loai]||p.loai)}</span><b>${esc(p.so)}</b><span class="st st-${esc(s)}">${ST[s]||esc(s)}</span>
