@@ -521,7 +521,7 @@ button.mini{white-space:nowrap}
 table.vt :is(th,td:not(:first-child)){white-space:nowrap}
 table.vt td:first-child{text-wrap:balance}
 #view .cols:has(#tcDs){grid-template-columns:minmax(0,1fr)}
-#mine table{font-size:11.5px}#mine :is(th,td){padding-left:3px;padding-right:3px}#mine th,#mine td{white-space:nowrap}
+#mine table{font-size:11.5px}#mine :is(th,td){padding-left:3px;padding-right:3px}@media(min-width:1181px){#mine th,#mine td:not(:nth-child(3)){white-space:nowrap}}
 .st,.k,.tag{white-space:nowrap!important}
 #view input:not([type=checkbox],[type=radio],[type=file],table *),#view select:not(table *){height:44px}
 #view :is(.row,.filters,.ky,.line,.sendrow,.dec,.tools)>:is(button,.filebtn),#view .filters .inbtn>button,#view .filebtn{min-height:44px}
@@ -654,6 +654,12 @@ input,select,textarea{padding-left:12px}
   #view .don .mini{position:absolute;right:10px;bottom:8px;width:calc((100% - 36px)/3);margin:0;min-height:34px!important;padding:2px 4px;font-size:11.5px;line-height:1.2;white-space:normal}
   #view .datg.don tbody tr:has(.mini):not(:has(td:nth-child(6))){padding-bottom:48px}
   #view .don .ft,#view .tickbar{padding:6px 10px;gap:6px 10px}#view .don .ft .sp button{min-height:36px}
+  /* dòng hàng trong phiếu: tên xuống dòng, không đè lên số lượng */
+  #view table.cardtbl.lns td{min-width:0;overflow-wrap:anywhere}
+  #view table.cardtbl.lns td:nth-child(3){grid-column:1/3;font-size:13.5px;white-space:normal!important;line-height:1.35}
+  #view table.cardtbl.lns td:nth-child(4){grid-column:3;font-size:14px;white-space:normal}
+  #view table.cardtbl.lns td:nth-child(n+5){grid-column:2/4;font-size:12px}
+  #view table.cardtbl.lns:not(#tk) td[data-l]:nth-child(n+5)::before{display:inline!important}
   /* các thẻ số khác: nhãn trên, số dưới, thẳng cột */
   #view table.cardtbl:not(#tk) td[data-l]::before{display:block!important;font-size:11px}
   /* nhận hàng */
@@ -692,7 +698,7 @@ input,select,textarea{padding-left:12px}
   #view .nhan td input[type=date]{padding-inline:6px}
   /* doanh thu từng ngày: 3 cột */
   #view table#dt tbody tr,#view table#dt tfoot tr{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  #view table#dt td:nth-child(1){grid-column:1/3!important;font-size:13px}#view table#dt td:nth-child(10){grid-column:3!important;font-size:14px}
+  #view table#dt td:nth-child(1){grid-column:1/2!important;font-size:13px;white-space:normal!important}#view table#dt td:nth-child(10){grid-column:2/4!important;font-size:14px}
   #view table#dt td:nth-child(n){font-size:11.5px}#view table#dt td:nth-child(1){font-size:13px}#view table#dt td:nth-child(10){font-size:14px}
   #view table#dt td:nth-child(n)::before{display:inline!important;font-size:10.5px}
   /* cần đặt hàng */
