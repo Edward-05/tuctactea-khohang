@@ -190,3 +190,8 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Kho → Kiểm kê → "Đếm ngay trên app": số đang đếm lưu trên máy, gửi duyệt thì mới đổi kho.
 - Kho → Nhà cung cấp: chạy `supabase/024_ncc.sql`.
 - Email cuối ngày có mục nợ nhà cung cấp quá hạn / tới hạn: deploy lại hàm `thong-bao`.
+
+### Theo dõi kho và doanh thu
+- Chốt ca có đếm tiền trong két (chạy `supabase/025_tien_mat.sql`).
+- Lời ước tính trừ phí sàn = khách trả − thực nhận trong báo cáo sàn; chốt ca cần ghi tiền khách trả.
+- Doanh thu: bảng cả năm, món bán chạy. Kho: giá trị tồn, còn đủ dùng mấy ngày (trung bình tối đa 14 ngày). Thu chi: tab Hao hụt.
