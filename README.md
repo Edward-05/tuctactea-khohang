@@ -203,3 +203,8 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 - Đơn đang chờ giao sửa được số lượng, giá, thêm món, huỷ món (bắt buộc ghi lý do) qua rpc `sua_don`. Chủ quán sửa mọi đơn; leader/quản lý có quyền duyệt sửa đơn của người khác.
 - Bảng `don_su_kien` giữ lịch sử sửa, huỷ món, đóng, mở lại. Kho → Đơn đặt hàng → "Lịch sử đơn" hoặc lọc "Lịch sử đặt hàng".
+
+### 030_quy_cach.sql: kiểm kê cuối ngày
+
+- Menu "Kiểm cuối ngày" (hoặc Kho → Kiểm kê): tồn đầu lấy từ lần đếm trước, ghi hàng nguyên + hàng lẻ, cho mượn, huỷ; app tính số đã dùng và gửi thành phiếu kiểm kê.
+- `hang.quy_cach`: 1 hàng nguyên bằng bao nhiêu đơn vị (chủ/quản lý sửa ngay trên bảng; chưa ghi thì đoán theo tên hàng).
