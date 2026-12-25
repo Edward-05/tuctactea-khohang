@@ -929,7 +929,7 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
       <div id="kkXem"></div>
     </div>
     <h2 class="sec">Các lần kiểm kê</h2>
-    <p class="meta" style="margin:0 0 8px">Bấm vào một lần để xem từng mặt hàng. Lệch = số đếm được − số máy đang ghi lúc gửi phiếu.</p>
+    <p class="meta" style="margin:0 0 8px">Bấm vào một lần để xem từng mặt hàng. Số máy và chênh lệch chỉ người duyệt phiếu thấy.</p>
     <div class="scroll tbl"><table class="stack cardtbl" id="kkDs"><thead><tr><th>Ngày đếm</th><th>Số phiếu</th><th>Người đếm</th><th>Trạng thái</th><th class="n">Số mặt hàng</th><th class="n">Bị thiếu</th><th class="n">Bị dư</th><th class="n">Tiền lệch (₫)</th></tr></thead><tbody></tbody></table></div>
     <div id="kkCt"></div>
     </div>
@@ -1864,12 +1864,14 @@ async function soMay(ngay){if(ngay===today()){await loadTon();return new Map(ton
   return new Map((data||[]).map(r=>[r.ma,chua.has(r.ma)?null:Number(r.ton_cuoi)]))}
 const lam3=x=>Math.round(x*1000)/1000,lech=l=>l.he_thong==null?null:lam3(Number(l.sl)-Number(l.he_thong));
 const lechTxt=(v,dvt)=>v==null?'<span class="meta">lần đầu đếm</span>':!v?"Khớp":`<span class="${v<0?"lThieu":"lDu"}">${v<0?"Thiếu":"Dư"} ${fmtN(Math.abs(v))} ${esc(dvt||"")}</span>`;
+/* số máy và chênh lệch chỉ người duyệt được xem; nhân viên chỉ thấy số mình đếm */
+const xepLech=(a,b)=>canDuyet()?Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a):0;
 const lechTien=l=>{const v=lech(l),g=v?giaNhap(l.ma):null;return v?(g?v*g.gia:null):0};
 $("kkMau").onclick=async()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const ngay=$("kkNgay").value||today();
   let may;try{may=await soMay(ngay)}catch(e){return toast("Chưa lấy được số trong kho: "+errMsg(e))}
   const ds=[...items.values()].sort((a,b)=>a.nhom.localeCompare(b.nhom)||a.ma.localeCompare(b.ma)),R0=5;
   const aoa=[["Phiếu đếm kho Túc Tắc Tea – ngày "+vnDate(ngay)],["Ghi số vào cột Số đếm được. Hết hàng ghi 0. Chưa đếm thì để trống."],[],["Nhóm","Mã hàng","Mã vạch","Tên hàng","ĐVT","Máy đang ghi","Số đếm được","Chênh lệch","Ghi chú"],
-    ...ds.map((i,k)=>[i.nhom,i.ma,(i.ma_vach||[]).join(", "),i.ten,i.dvt||"",may.get(i.ma)??"","",{t:"s",v:"",f:`IF(OR(G${R0+k}="",F${R0+k}=""),"",G${R0+k}-F${R0+k})`},""])];
+    ...ds.map((i,k)=>[i.nhom,i.ma,(i.ma_vach||[]).join(", "),i.ten,i.dvt||"",canDuyet()?may.get(i.ma)??"":"","",{t:"s",v:"",f:`IF(OR(G${R0+k}="",F${R0+k}=""),"",G${R0+k}-F${R0+k})`},""])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,16,34,8,13,13,12,28].map(w=>({wch:w}));ws["!autofilter"]={ref:`A4:I${R0-1+ds.length}`};
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Dem kho");xuat(wb,"TucTacTea_DemKho_"+ngay+".xlsx")};
 const COT_KK={ma:["mahang","ma","masp","sku","manguyenlieu"],vach:["mavach","barcode"],ten:["tenhang","ten","tenhanghoa","tennguyenlieu","tenmathang","mathang","nguyenlieu","sanpham","tensanpham"],
@@ -1884,7 +1886,7 @@ $("kkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
     if(!i){loi.push([ten||ma||vach,"không có trong danh mục hàng"]);continue}if(!isFinite(sl)||sl<0){loi.push([i.ten,`số “${g(r,"sl")}” không hợp lệ`]);continue}
     const l=ds.get(i.ma)||{ma:i.ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",sl:0,ghi_chu:"",he_thong:may.get(i.ma)??null};l.sl=lam3(l.sl+sl);l.ghi_chu=[l.ghi_chu,g(r,"gc")].filter(Boolean).join("; ");ds.set(i.ma,l)}
   if(!ds.size&&!loi.length)return toast("File chưa ghi số đếm nào");
-  kk={ten:f.name,ngay,ds:[...ds.values()].sort((a,b)=>Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a)),loi,trong};renderKkXem()};
+  kk={ten:f.name,ngay,ds:[...ds.values()].sort(xepLech),loi,trong};renderKkXem()};
 $("kkNgay").addEventListener("change",()=>{if(kk){const m=kk.man;kk=null;renderKkXem();if(m)kdVe();else toast("Đã đổi ngày, chọn lại file")}});
 
 /* ---------- kiểm kê cuối ngày: tồn đầu tự điền, ghi hàng nguyên + hàng lẻ, app tính số đã dùng ---------- */
@@ -1918,7 +1920,8 @@ function kdDongHtml(i){const x=kdTinh(i.ma),dv=esc(i.dvt||""),o=(k,ten)=>`<label
 function kdKq(r){const x=kdTinh(r.dataset.ma),dv=x.i.dvt||"";r.classList.toggle("xong",x.co&&!x.sai);r.classList.toggle("loi",x.sai);
   r.querySelector(".kdkq").innerHTML=x.sai?"Số không hợp lệ":x.co?`Tồn cuối <b>${fmtN(x.tong)} ${esc(dv)}</b>${x.dung==null?"":x.dung<0?` · <span class="lThieu">nhiều hơn số có ${fmtN(-x.dung)}, xem lại</span>`:` · Đã dùng <b>${fmtN(x.dung)}</b>`}${kdSoMay(x)}`:x.muon||x.huy?'<span class="lThieu">Chưa ghi tồn cuối</span>':""}
 /* số máy chỉ hiện sau khi đã ghi đủ ô, để đếm tay độc lập rồi mới đối chiếu */
-function kdSoMay(x){if(x.g&&(x.v.n==null||x.v.l==null))return '<div class="meta">Ghi cả hai ô (không có thì ghi 0) để xem số máy.</div>';
+function kdSoMay(x){
+  if(!canDuyet())return "";if(x.g&&(x.v.n==null||x.v.l==null))return '<div class="meta">Ghi cả hai ô (không có thì ghi 0) để xem số máy.</div>';
   const may=kd.may.get(x.i.ma);if(may==null)return '<div class="meta">Máy chưa có số để so.</div>';
   return `<div>Máy ghi ${fmtN(may)} ${esc(x.i.dvt||"")} · ${lechTxt(lam3(x.tong-may),x.i.dvt)}</div>`}
 function kdDem(){let n=0,t=0;for(const r of $("kdDs").querySelectorAll(".kdr")){const x=r.classList.contains("xong");n+=x;t+=x||!r.hasAttribute("data-moi")}$("kdDem").textContent=`Đã đếm ${n}/${t}`}
@@ -1958,16 +1961,16 @@ async function kdXem(){const ngay=kd.ngay,ds=Object.keys(kd.luu.v).filter(ma=>it
   let may;try{may=await soMay(ngay)}catch(e){return toast("Chưa lấy được số trong kho: "+errMsg(e))}
   kk={man:true,ten:"Kiểm kê cuối ngày",ngay,loi:[],trong:[...kd.so.co].filter(ma=>items.has(ma)&&!dem.some(x=>x.i.ma===ma)).length,ds:dem.map(x=>({ma:x.i.ma,ten:x.i.ten,nhom:x.i.nhom,dvt:x.i.dvt||"",sl:x.tong,ghi_chu:"",he_thong:may.get(x.i.ma)??null,
     dau:x.t?x.t.sl:null,nhap:x.p.nhap,muon:lam3(x.p.tra+x.muon),huy:lam3(x.p.huy+x.huy),nguyen:x.g?num(x.v.n||0):null,le:num(x.v.l||0),goi:x.g||null,dung:x.dung}))
-    .sort((a,b)=>Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a))};
+    .sort(xepLech)};
   $("kkMan").innerHTML="";renderKkXem();$("kkXem").scrollIntoView({block:"start"})}
 function moKiem(){if(!items.size)return toast("Chưa tải xong danh sách hàng, bấm lại sau vài giây");kk=null;renderKkXem();kd=null;kdVe()}
 $("kkManMo").onclick=moKiem;
 const soO=v=>v==null?"–":fmtN(v);
-const kkBang=(ds,cn=ds.some(l=>l.dau!==undefined))=>`<div class="scroll tbl"><table class="stack cardtbl"><thead><tr><th>Hàng</th>${cn?'<th class="n">Tồn đầu</th><th class="n">Nhập</th><th class="n">Mượn, trả</th><th class="n">Huỷ</th><th class="n">Đã dùng</th>':""}<th class="n">Máy ghi</th><th class="n">Đếm được</th><th>Chênh lệch</th>${xemTien()?'<th class="n">Tiền lệch (₫)</th>':""}<th>Ghi chú</th></tr></thead><tbody>${ds.map(l=>{const t=lechTien(l);
-  return `<tr><td>${tag(l.nhom)} ${esc(l.ten)}</td>${cn?`<td class="n" data-l="Tồn đầu">${soO(l.dau)}</td><td class="n" data-l="Nhập">${soO(l.nhap)}</td><td class="n" data-l="Mượn, trả">${soO(l.muon)}</td><td class="n" data-l="Huỷ">${soO(l.huy)}</td><td class="n" data-l="Đã dùng"><b>${soO(l.dung)}</b></td>`:""}<td class="n" data-l="Máy ghi">${l.he_thong==null?"–":fmtN(l.he_thong)}</td><td class="n" data-l="Đếm được"><b>${fmtN(l.sl)}</b> ${esc(l.dvt||"")}</td><td>${lechTxt(lech(l),l.dvt)}</td>${xemTien()?`<td class="n" data-l="Tiền lệch">${lech(l)==null?"–":t==null?"chưa có giá":fmtN(Math.round(t))}</td>`:""}<td>${esc(l.ghi_chu)}</td></tr>`}).join("")}</tbody></table></div>`;
+const kkBang=(ds,cn=ds.some(l=>l.dau!==undefined))=>`<div class="scroll tbl"><table class="stack cardtbl"><thead><tr><th>Hàng</th>${cn?'<th class="n">Tồn đầu</th><th class="n">Nhập</th><th class="n">Mượn, trả</th><th class="n">Huỷ</th><th class="n">Đã dùng</th>':""}${canDuyet()?'<th class="n">Máy ghi</th>':""}<th class="n">Đếm được</th>${canDuyet()?"<th>Chênh lệch</th>":""}${canDuyet()&&xemTien()?'<th class="n">Tiền lệch (₫)</th>':""}<th>Ghi chú</th></tr></thead><tbody>${ds.map(l=>{const t=lechTien(l);
+  return `<tr><td>${tag(l.nhom)} ${esc(l.ten)}</td>${cn?`<td class="n" data-l="Tồn đầu">${soO(l.dau)}</td><td class="n" data-l="Nhập">${soO(l.nhap)}</td><td class="n" data-l="Mượn, trả">${soO(l.muon)}</td><td class="n" data-l="Huỷ">${soO(l.huy)}</td><td class="n" data-l="Đã dùng"><b>${soO(l.dung)}</b></td>`:""}${canDuyet()?`<td class="n" data-l="Máy ghi">${l.he_thong==null?"–":fmtN(l.he_thong)}</td>`:""}<td class="n" data-l="Đếm được"><b>${fmtN(l.sl)}</b> ${esc(l.dvt||"")}</td>${canDuyet()?`<td>${lechTxt(lech(l),l.dvt)}</td>`:""}${canDuyet()&&xemTien()?`<td class="n" data-l="Tiền lệch">${lech(l)==null?"–":t==null?"chưa có giá":fmtN(Math.round(t))}</td>`:""}<td>${esc(l.ghi_chu)}</td></tr>`}).join("")}</tbody></table></div>`;
 const kkDem=ds=>({thieu:ds.filter(l=>lech(l)<0).length,du:ds.filter(l=>lech(l)>0).length});
 function renderKkXem(){if(!kk){$("kkXem").innerHTML="";return}const c=kkDem(kk.ds);
-  $("kkXem").innerHTML=`<div class="sapo"><div class="hd"><b>${esc(kk.ten)}</b><br>Đếm ngày ${vnDate(kk.ngay)}: ${kk.ds.length} mặt hàng, <span class="lThieu">${c.thieu} bị thiếu</span>, <span class="lDu">${c.du} bị dư</span>.${kk.trong?` ${kk.trong} hàng để trống, kho giữ nguyên số cũ.`:""}
+  $("kkXem").innerHTML=`<div class="sapo"><div class="hd"><b>${esc(kk.ten)}</b><br>Đếm ngày ${vnDate(kk.ngay)}: ${kk.ds.length} mặt hàng${canDuyet()?`, <span class="lThieu">${c.thieu} bị thiếu</span>, <span class="lDu">${c.du} bị dư</span>`:""}.${kk.trong?` ${kk.trong} hàng để trống, kho giữ nguyên số cũ.`:""}
     ${kk.loi.length?`<p class="canh">${kk.loi.length} dòng bị bỏ qua: ${kk.loi.map(x=>esc(x.join(": "))).join("; ")}</p>`:""}</div>${kk.ds.length?kkBang(kk.ds):""}
     <div class="ft"><div class="row" style="margin:0"><button type="button" class="pri" id="kkOk" ${kk.ds.length?"":"disabled"}>Gửi phiếu kiểm kê</button><button type="button" id="kkHuy">${kk.man?"Quay lại đếm tiếp":"Bỏ file này"}</button></div><p class="meta" style="margin:8px 0 0">Kho chỉ đổi theo số đếm sau khi phiếu được duyệt.</p></div></div>`;
   $("kkHuy").onclick=()=>{const m=kk.man;kk=null;renderKkXem();if(m)kdVe()};
@@ -1975,10 +1978,10 @@ function renderKkXem(){if(!kk){$("kkXem").innerHTML="";return}const c=kkDem(kk.d
     const {error}=await sb.from("phieu").insert(p);if(error){$("kkOk").disabled=false;return toast("Chưa gửi được: "+errMsg(error))}
     toast(`Đã gửi phiếu ${p.so}, đang chờ duyệt`);if(kk.man){try{localStorage.removeItem(kdKhoa())}catch{}kdDong()}kk=null;renderKkXem();loadPhieu()}}
 function renderKk(){if(!role||role==="moi")return;$("kkGui").hidden=!coQ("KK");const ds=phieu.filter(p=>p.loai==="KK").sort((a,b)=>b.ngay.localeCompare(a.ngay)||String(b.gui_luc).localeCompare(String(a.gui_luc)));
-  $("kkDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const c=kkDem(p.dong),so=p.dong.some(l=>l.he_thong!=null),t=p.dong.reduce((a,l)=>a+(lechTien(l)||0),0),k=x=>so?x:"–";
+  $("kkDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const c=kkDem(p.dong),so=canDuyet()&&p.dong.some(l=>l.he_thong!=null),t=p.dong.reduce((a,l)=>a+(lechTien(l)||0),0),k=x=>so?x:"–";
     return `<tr data-kk="${esc(p.id)}" class="${p.id===kkSel?"sel":""}"><td>${vnDate(p.ngay)}</td><td>${esc(p.so)}</td><td>${esc(nm(p.nguoi_gui))}</td><td><span class="st st-${p.trang_thai}">${ST[p.trang_thai]}</span></td><td class="n" data-l="Mặt hàng">${p.dong.length}</td><td class="n" data-l="Thiếu">${k(c.thieu)}</td><td class="n" data-l="Dư">${k(c.du)}</td><td class="n" data-l="Tiền lệch">${xemTien()&&so?fmtN(Math.round(t)):"–"}</td></tr>`}).join(""):`<tr><td colspan="8" class="empty">Chưa có lần kiểm kê nào.</td></tr>`;
-  const p=ds.find(x=>x.id===kkSel);$("kkCt").innerHTML=p?`<h2 class="sec">Phiếu ${esc(p.so)}, đếm ngày ${vnDate(p.ngay)}</h2><div class="row" style="margin:0 0 8px"><button type="button" class="pri" id="kkXls">Xuất Excel lần này</button></div>${kkBang([...p.dong].sort((a,b)=>Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a)))}`:"";
-  if(p)$("kkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const tien=xemTien(),n=p.dong.length;
+  const p=ds.find(x=>x.id===kkSel);$("kkCt").innerHTML=p?`<h2 class="sec">Phiếu ${esc(p.so)}, đếm ngày ${vnDate(p.ngay)}</h2><div class="row" style="margin:0 0 8px">${canDuyet()?'<button type="button" class="pri" id="kkXls">Xuất Excel lần này</button>':""}</div>${kkBang([...p.dong].sort(xepLech))}`:"";
+  if(p&&$("kkXls"))$("kkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const tien=xemTien(),n=p.dong.length;
     const aoa=[["Kiểm kê "+p.so+" – đếm ngày "+vnDate(p.ngay)+" – "+ST[p.trang_thai]],[],["Nhóm","Mã hàng","Tên hàng","ĐVT","Máy ghi","Đếm được","Chênh lệch","Ghi chú",...(tien?["Giá nhập","Tiền lệch"]:[])],
       ...p.dong.map((l,k)=>{const r=k+4,co=l.he_thong!=null,g=giaNhap(l.ma);return [l.nhom,l.ma,l.ten,l.dvt||"",co?Number(l.he_thong):"",Number(l.sl),co?{t:"n",v:lech(l),f:`F${r}-E${r}`}:"",l.ghi_chu||"",...(tien?[g?g.gia:"",co&&g?{t:"n",v:lechTien(l),f:`G${r}*I${r}`}:""]:[])]}),
       ...(tien?[["","","Tổng tiền lệch","","","","","","",{t:"n",f:`SUM(J4:J${n+3})`}]]:[])];
