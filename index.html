@@ -719,6 +719,9 @@ button.knh{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10
 .knf .knv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}.knv code{font-size:13px;overflow-wrap:anywhere}
 .kn.thieuhang .knm{color:var(--wait)}.kn.thieuhang .knd{background:var(--wait);border-color:var(--wait)}.knn .knchua{color:var(--wait)}
 #pDon.dangnhan>.help,#pDon.dangnhan>.datbar,#pDon.dangnhan>#donDs{display:none}
+.sdong{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px 130px;gap:8px 12px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}.sdong>b{align-self:center;font-weight:600}.sdong label{display:block;margin:0}.sdong label input,.sdong>input{width:100%}.sdong .huy{display:flex;gap:8px;align-items:center;min-height:38px}.sdong .huy input{width:18px;height:18px;min-height:0;flex:0 0 auto}
+.lsd{padding:8px 12px;border-top:1px solid var(--line)}.lsd ol{list-style:none;margin:0;padding:0}.lsd li{padding:6px 0;border-bottom:1px solid var(--line)}.lsd li:last-child{border-bottom:0}.lsd li .meta{display:inline-block;margin-right:8px}.lsd ul{margin:4px 0 0;padding-left:18px}.lsd summary{cursor:pointer;color:var(--mut)}
+@media(max-width:640px){.sdong{grid-template-columns:repeat(3,minmax(0,1fr))}.sdong>b,.sdong>input.sten{grid-column:1/-1}.sdong .huy{min-height:44px}}
 @media (max-width:760px){.nhan #knNut button{flex:1 1 0;min-width:0}}
 .knbuoc{margin:0 0 8px;font-weight:700;color:var(--brand)}
 #knNut{position:sticky;bottom:0;z-index:4;background:#fff;padding:8px 0;border-top:1px solid var(--line)}
@@ -885,7 +888,8 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
     <div class="pane" id="pDon">
     <p class="help"><b>1.</b> Ghi đơn: hàng gì, bao nhiêu, giá bao nhiêu. <b>2.</b> Hàng giao tới, bấm <b>Nhận hàng</b> rồi kiểm từng món. <b>3.</b> Bấm xác nhận, kho tự cộng đúng <b>số thực nhận</b>. Đơn chưa nhận thì chưa cộng vào kho.</p>
     <div id="nhanBox"></div>
-    <div class="datbar"><button class="pri" id="donMoi" type="button">+ Đơn đặt hàng mới</button><button id="donFile" type="button">Nhập đơn từ file Excel</button><select id="donLoc" aria-label="Lọc đơn" style="width:auto"><option value="">Đơn đang chờ giao</option><option value="all">Tất cả đơn</option></select><span class="meta" id="donMeta"></span></div>
+    <div id="suaBox"></div>
+    <div class="datbar"><button class="pri" id="donMoi" type="button">+ Đơn đặt hàng mới</button><button id="donFile" type="button">Nhập đơn từ file Excel</button><select id="donLoc" aria-label="Lọc đơn" style="width:auto"><option value="">Đơn đang chờ giao</option><option value="all">Tất cả đơn</option><option value="ls">Lịch sử đặt hàng</option></select><span class="meta" id="donMeta"></span></div>
     <div id="donDs"></div>
     </div>
 
@@ -1539,11 +1543,12 @@ let donTick=new Map(),chiChua=new Set();
 const coTick=(id,k)=>donTick.has(id+"|"+k),quyenTick=()=>coQ("NH")||coQ("DH");
 async function loadTick(){const {data,error}=await sb.from("don_tick").select("*");if(error)return;donTick=new Map(data.map(x=>[x.don_id+"|"+x.k,x]));renderDon();knDongBo()}
 async function loadPhieu(){const [{data,error},dd,db]=await Promise.all([sb.from("phieu").select("*").order("gui_luc",{ascending:false}).limit(3000),sb.from("don_dong").select("*"),sb.from("don_bo").select("*")]);if(error)return connErr(error);
+  const sk=await sb.from("don_su_kien").select("*").order("id").limit(5000);if(!sk.error)donSk=sk.data;
   const dt=await sb.from("don_tick").select("*");if(!dt.error)donTick=new Map(dt.data.map(x=>[x.don_id+"|"+x.k,x]));
   if(!dd.error)donDong=new Map(dd.data.map(x=>[x.don_id,x]));if(!db.error)donBo=new Map(db.data.map(x=>[x.don_id+"|"+x.k,x]));
   $("conn").hidden=true;phieu=data;const ids=new Set(data.flatMap(p=>[p.nguoi_gui,p.nguoi_duyet]).filter(Boolean));
   if([...ids].some(i=>!people.has(i)))await loadPeople();render();if(ton.length)renderTon()}
-let donDong=new Map(),donBo=new Map();
+let donDong=new Map(),donBo=new Map(),donSk=[];
 const nm=id=>id?(people.get(id)?.ten||showUser(people.get(id)?.email)||"—"):"";
 
 /* ---------- routing ---------- */
@@ -2591,7 +2596,7 @@ $("nccDs").addEventListener("click",async e=>{const b=e.target.closest("button")
   const {error}=await sb.from("ncc").delete().eq("ten",t);if(error)return toast(errMsg(error));loadNcc()});
 
 /* ---------- sao lưu toàn bộ dữ liệu về máy ---------- */
-const SL_BANG=[["hang","Hang hoa"],["ton_kho","Ton kho"],["phieu","Phieu"],["mon","Menu"],["cong_thuc","Cong thuc"],["gia_mon","Lich su gia"],["cong_thuc_ls","Lich su cong thuc"],["ban_mon","So ly ban"],["chot_ca","Chot ca"],["chot_ca_ca","Chot ca tung ca"],["thu_chi","Thu chi"],["hop_khui","Hop da khui"],["ncc","Nha cung cap"],["don_dong","Don da dong"],["don_bo","Mon khong giao"],["don_tick","Dang kiem"],["bao_cao_san","Bao cao san"],["ten_sapo","Ten Sapo"],["nguoi_dung","Nhan su"],["chuc_vu","Chuc vu"],["cai_dat_bc","Cai dat"],["nhat_ky","Lich su thao tac"]];
+const SL_BANG=[["hang","Hang hoa"],["ton_kho","Ton kho"],["phieu","Phieu"],["don_su_kien","Lich su don"],["mon","Menu"],["cong_thuc","Cong thuc"],["gia_mon","Lich su gia"],["cong_thuc_ls","Lich su cong thuc"],["ban_mon","So ly ban"],["chot_ca","Chot ca"],["chot_ca_ca","Chot ca tung ca"],["thu_chi","Thu chi"],["hop_khui","Hop da khui"],["ncc","Nha cung cap"],["don_dong","Don da dong"],["don_bo","Mon khong giao"],["don_tick","Dang kiem"],["bao_cao_san","Bao cao san"],["ten_sapo","Ten Sapo"],["nguoi_dung","Nhan su"],["chuc_vu","Chuc vu"],["cai_dat_bc","Cai dat"],["nhat_ky","Lich su thao tac"]];
 async function slLay(){const du={},loi=[];
   for(const [b] of SL_BANG){if(b==="nhat_ky"&&role!=="chu")continue;const ds=[];
     for(let i=0;;i+=1000){$("slMsg").textContent=`Đang tải ${b}…`;const {data,error}=await sb.from(b).select("*").range(i,i+999);if(error){loi.push(b);break}ds.push(...data);if(data.length<1000)break}
@@ -2651,16 +2656,38 @@ function donInfo(p){const lan=phieu.filter(x=>x.don_id===p.id&&x.trang_thai!=="t
   return {p,lan,dong,kin,tt,mo:tt==="giao"||tt==="mot"}}
 const demTick=o=>{const ds=o.dong.filter(l=>l.con>0),n=ds.filter(l=>coTick(o.p.id,l.k)).length;return `Đã tích <b>${n}/${ds.length}</b> món chờ giao`};
 const donAll=()=>phieu.filter(p=>p.loai==="DH").map(donInfo);
+/* ---------- lịch sử đơn ---------- */
+const lsMo=new Set();
+const slg=(v,d)=>`${fmtN(v)} ${esc(d||"")}`;
+const dsGon=ds=>!ds.length?"":ds.length>5?`<details><summary>Xem ${ds.length} món</summary><ul>${ds.join("")}</ul></details>`:`<ul>${ds.join("")}</ul>`;
+function suKien(p){const sk=donSk.filter(x=>x.don_id===p.id),sua=sk.filter(x=>x.loai==="sua"),them=sua.reduce((a,x)=>a+(x.chi_tiet?.them?.length||0),0),goc=sua.length?sua[0].chi_tiet?.tien_cu:p.tien;
+  const ds=[{luc:p.gui_luc,ai:p.nguoi_gui,tit:"Đặt hàng",gc:`${(p.dong||[]).length-them} món${goc?" · "+fmtM(goc):""}`}];
+  if(p.duyet_luc&&p.trang_thai!=="cho"&&p.nguoi_duyet!==p.nguoi_gui)ds.push({luc:p.duyet_luc,ai:p.nguoi_duyet,tit:p.trang_thai==="ok"?"Duyệt đơn":"Từ chối đơn",gc:p.ghi_chu_duyet||""});
+  for(const x of sk){const c=x.chi_tiet||{};
+    if(x.loai==="sua")ds.push({luc:x.luc,ai:x.nguoi,tit:"Sửa đơn",gc:`Lý do: ${x.ly_do||""}${c.tien_cu!==c.tien_moi?` · Tổng ${fmtM(c.tien_cu||0)} → ${fmtM(c.tien_moi||0)}`:""}`,
+      ct:[...(c.sua||[]).map(l=>`<li>${esc(l.ten)}: ${[+l.sl_cu!==+l.sl_moi?`số lượng ${slg(l.sl_cu,l.dvt)} → <b>${slg(l.sl_moi,l.dvt)}</b>`:"",+l.gia_cu!==+l.gia_moi?`giá ${fmtN(l.gia_cu)} → <b>${fmtN(l.gia_moi)}</b>`:""].filter(Boolean).join(", ")}</li>`),
+        ...(c.them||[]).map(l=>`<li>Thêm món: ${esc(l.ten)}, ${slg(l.sl,l.dvt)}</li>`)]});
+    else if(x.loai==="huy_mon"||x.loai==="mo_mon")ds.push({luc:x.luc,ai:x.nguoi,tit:x.loai==="huy_mon"?"Huỷ món, không giao nữa":"Mở lại món",gc:x.ly_do?"Lý do: "+x.ly_do:"",ct:[`<li>${esc(c.ten||"")}, đặt ${slg(c.sl||0,c.dvt)}</li>`]});
+    else ds.push({luc:x.luc,ai:x.nguoi,tit:x.loai==="dong"?"Đóng đơn (huỷ phần chưa giao)":"Mở lại đơn",gc:x.ly_do?"Lý do: "+x.ly_do:""})}
+  for(const n of phieu.filter(x=>x.don_id===p.id))ds.push({luc:n.gui_luc,ai:n.nguoi_gui,tit:"Nhập hàng"+(n.trang_thai==="cho"?" (chờ duyệt)":n.trang_thai==="tuchoi"?" (bị từ chối)":""),
+    gc:`${n.so} · ${(n.dong||[]).length} món${n.tien?" · "+fmtM(n.tien):""}`,ct:(n.dong||[]).map(l=>`<li>${esc(l.ten)}: ${slg(l.sl,l.dvt)}</li>`)});
+  return ds.map(x=>({...x,p})).sort((a,b)=>String(a.luc).localeCompare(String(b.luc)))}
+const gioNgay=t=>{const d=new Date(t);return isNaN(d)?"":`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const lsHtml=(ds,coDon)=>`<ol>${ds.map(x=>`<li><span class="meta">${gioNgay(x.luc)}</span><b>${x.tit}</b> <span class="meta">${esc(nm(x.ai))}</span>${coDon?`<div class="meta">${esc(x.p.so)} · ${esc(x.p.ncc||"chưa ghi nhà cung cấp")}</div>`:""}${x.gc?`<div>${esc(x.gc)}</div>`:""}${dsGon(x.ct||[])}</li>`).join("")}</ol>`;
+const duocSua=p=>role==="chu"||(isAdmin()||role==="truong_ca")&&coQ("duyet")&&p.nguoi_gui!==me||p.trang_thai==="cho"&&p.nguoi_gui===me;
+
 function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.filter(o=>o.mo),loc=$("donLoc").value,ds=all.filter(o=>loc||o.mo||o.tt==="cho").sort((a,b)=>b.mo-a.mo||(a.mo?a.p.ngay.localeCompare(b.p.ngay):b.p.ngay.localeCompare(a.p.ngay)));
   $("nDon").hidden=!mo.length;$("nDon").textContent=mo.length;$("donMoi").hidden=$("donFile").hidden=!coQ("DH");
   const tien=mo.reduce((a,o)=>a+o.dong.reduce((x,l)=>x+l.con*(l.don_gia||0),0),0);$("donMeta").textContent=mo.length?`${mo.length} đơn chờ giao`+(tien?`, hàng chưa giao trị giá ${fmtM(Math.round(tien))}`:""):"";
+  if(loc==="ls"){const sk=all.flatMap(o=>suKien(o.p)).sort((a,b)=>String(b.luc).localeCompare(String(a.luc))).slice(0,300);
+    $("donDs").innerHTML=sk.length?`<div class="datg don"><div class="lsd" style="border-top:0">${lsHtml(sk,true)}</div></div>`:'<p class="empty">Chưa có đơn đặt hàng nào.</p>';return}
   $("donDs").innerHTML=ds.length?ds.map(o=>{const {p}=o,[c,t]=DON_TT[o.tt],n=Math.round((new Date(today())-new Date(p.ngay))/864e5),G=o.dong.some(l=>l.don_gia),cd=o.lan.filter(x=>x.trang_thai==="cho").length;
     return `<div class="datg don"><div class="hd"><b>${esc(p.ncc||"Chưa ghi nhà cung cấp")}</b><span class="st ${c}">${t}</span><span class="meta">${esc(p.so)} · đặt ngày ${vnDate(p.ngay)}${o.mo&&n>0?`, đã ${n} ngày`:""} · ${esc(nm(p.nguoi_gui))}</span></div>
     <table><thead><tr><th>Hàng</th><th class="n">Đặt</th><th class="n">Đã nhận</th><th class="n">Còn thiếu</th>${G?'<th class="n">Giá đặt</th><th class="n">Thành tiền</th>':""}</tr></thead><tbody>${o.dong.map(l=>{const tk=o.mo&&l.con>0,co=tk&&coTick(p.id,l.k),ten=`${tag(l.nhom)} ${esc(l.ten)}${l.ghi_chu?`<span class="meta">${esc(l.ghi_chu)}</span>`:""}`;return `<tr class="${co?"daco":""}"${chiChua.has(p.id)&&(co||!tk)?" hidden":""}><td>${tk?`<label class="tick"><input type="checkbox" data-tick="${esc(p.id)}" data-k="${l.k}" ${co?"checked":""} ${quyenTick()?"":"disabled"} aria-label="Đã có ${esc(l.ten)}"><span>${ten}</span></label>`:ten}</td>
       <td class="n" data-l="Đặt">${fmtN(l.sl)} ${esc(l.dvt)}</td><td class="n" data-l="Đã nhận">${l.da?fmtN(l.da):"–"}</td><td class="n ${l.bo?"":l.con?(l.da?"thieu":""):"du"}" data-l="Còn thiếu">${l.bo?`<span class="st st-tuchoi">Không giao ${fmtN(l.thieu)}</span>${isAdmin()&&!o.kin?`<button type="button" class="mini" data-mmo="${esc(p.id)}" data-k="${l.k}">Mở lại</button>`:""}`:l.con?fmtN(l.con)+(o.mo&&coQ("duyet")?`<button type="button" class="mini" data-mbo="${esc(p.id)}" data-k="${l.k}">Không giao nữa</button>`:""):"Đủ"}</td>${G?`<td class="n" data-l="Giá đặt">${l.don_gia?fmtN(l.don_gia):"–"}</td><td class="n" data-l="Thành tiền">${l.don_gia?fmtN(Math.round(l.don_gia*l.sl)):"–"}</td>`:""}</tr>`}).join("")}</tbody></table>
     ${o.mo?`<div class="tickbar"><span data-dem="${esc(p.id)}">${demTick(o)}</span><button type="button" data-chua="${esc(p.id)}">${chiChua.has(p.id)?"Xem tất cả món":"Chỉ xem món chưa tích"}</button></div>`:""}
     <div class="ft">${p.tien?`<span>Tổng đơn <b>${fmtM(p.tien)}</b></span>`:""}${o.lan.length?`<span class="meta">Đã nhận ${o.lan.length} lần: ${o.lan.map(x=>vnDate(x.ngay)).join(", ")}${cd?` (${cd} lần chờ duyệt)`:""}</span>`:""}${o.kin?`<span class="meta">${esc(o.kin.ly_do||"Đã đóng")}</span>`:""}${p.ghi_chu?`<span class="meta">${esc(p.ghi_chu)}</span>`:""}
-      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Đóng cả đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}</span></div></div>`}).join("")
+      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Huỷ / đóng đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}${(o.mo||o.tt==="cho")&&duocSua(p)?`<button type="button" data-dsua="${esc(p.id)}">Sửa đơn</button>`:""}<button type="button" data-dls="${esc(p.id)}" aria-expanded="${lsMo.has(p.id)}">${lsMo.has(p.id)?"Ẩn lịch sử":"Lịch sử đơn"}</button></span></div>${lsMo.has(p.id)?`<div class="lsd">${lsHtml(suKien(p))}</div>`:""}</div>`}).join("")
     :`<p class="empty">${loc?"Chưa có đơn đặt hàng nào.":"Không có đơn nào đang chờ giao."}</p>`}
 $("donLoc").onchange=renderDon;
 $("donMoi").onclick=()=>{loai="DH";renderLoai();location.hash="gui"};
@@ -2673,7 +2700,7 @@ $("donDs").addEventListener("change",async e=>{const c=e.target.closest("input[d
   const ve=v=>{v?donTick.set(key,{don_id:id,k,nguoi:me}):donTick.delete(key);c.checked=v;c.closest("tr").classList.toggle("daco",v);const p=phieu.find(x=>x.id===id),d=document.querySelector(`[data-dem="${id}"]`);if(p&&d)d.innerHTML=demTick(donInfo(p))};
   ve(on);const {error}=on?await sb.from("don_tick").insert({don_id:id,k}):await sb.from("don_tick").delete().eq("don_id",id).eq("k",k);
   if(error&&!/duplicate/i.test(error.message)){ve(!on);toast("Chưa lưu được ô tích: "+errMsg(error))}});
-$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
+$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}if(b.dataset.dls){const i=b.dataset.dls;lsMo.has(i)?lsMo.delete(i):lsMo.add(i);return renderDon()}if(b.dataset.dsua)return moSua(phieu.find(x=>x.id===b.dataset.dsua));const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
   if(D.mbo||D.mmo){const k=+D.k,khoa=p.id+"|"+k;
     if(D.mbo&&hoiDong!==khoa){hoiDong=khoa;b.textContent="Bấm lần nữa";setTimeout(()=>{if(hoiDong===khoa){hoiDong="";renderDon()}},4000);return}hoiDong="";
     const {error}=D.mbo?await sb.from("don_bo").upsert({don_id:p.id,k,nhap_id:null,nguoi:me}):await sb.from("don_bo").delete().eq("don_id",p.id).eq("k",k);
@@ -2681,9 +2708,37 @@ $("donDs").addEventListener("click",async e=>{const b=e.target.closest("button")
   if(D.dnhan)return moNhan(p);
   if(D.dzalo){const o=donInfo(p),ds=o.dong.filter(l=>l.con).map(l=>({ten:l.ten,sl:l.con,dvt:l.dvt}));
     return chepTin(o.lan.length?tinThieu(p,ds):`Túc Tắc Tea – CN 61 Gò Dầu đặt hàng ngày ${vnDate(p.ngay)}${p.ncc?" (gửi "+p.ncc+")":""}:\n${dongTin(ds)}\nCảm ơn anh/chị!`)}
-  if(D.ddong){if(hoiDong!==p.id){hoiDong=p.id;b.textContent="Bấm lần nữa để đóng đơn";setTimeout(()=>{if(hoiDong===p.id){hoiDong="";renderDon()}},4000);return}hoiDong=""}
-  const {error}=D.ddong?await sb.from("don_dong").upsert({don_id:p.id,nhap_id:null,ly_do:"Không giao nữa",nguoi:me}):await sb.from("don_dong").delete().eq("don_id",p.id);
-  if(error)return toast(errMsg(error));toast(D.ddong?"Đã đóng đơn "+p.so:"Đã mở lại đơn "+p.so);loadPhieu()});
+  if(D.ddong)return moDong(p);
+  const {error}=await sb.from("don_dong").delete().eq("don_id",p.id);
+  if(error)return toast(errMsg(error));toast("Đã mở lại đơn "+p.so);loadPhieu()});
+
+/* ---------- sửa đơn, huỷ đơn: mỗi việc một màn hình ---------- */
+function moBox(tit,p,than,nut){$("suaBox").innerHTML=`<div class="nhan"><div class="hd"><b>${tit}: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, đặt ngày ${vnDate(p.ngay)}</span></div><div class="bd">${than}
+  <div class="row"><button type="button" class="pri" id="sdLuu">${nut}</button><button type="button" id="sdThoi">Thôi</button></div></div></div>`;
+  $("pDon").classList.add("dangnhan");$("sdThoi").onclick=dongSua;$("suaBox").scrollIntoView({block:"start"})}
+function dongSua(){$("suaBox").innerHTML="";$("pDon").classList.remove("dangnhan")}
+function moDong(p){moBox("Huỷ / đóng đơn",p,`<p class="help">Phần <b>chưa giao</b> sẽ không chờ nữa. Hàng đã nhập kho giữ nguyên. Chủ quán hoặc quản lý mở lại được.</p>
+  <label for="sdLyDo">Lý do (bắt buộc)</label><input id="sdLyDo" placeholder="vd nhà cung cấp hết hàng, đặt nhầm">`,"Đóng đơn");
+  $("sdLuu").onclick=async()=>{const ly=$("sdLyDo").value.trim();if(!ly)return toast("Ghi lý do huỷ đơn");$("sdLuu").disabled=true;
+    const {error}=await sb.from("don_dong").upsert({don_id:p.id,nhap_id:null,ly_do:ly,nguoi:me});
+    if(error){$("sdLuu").disabled=false;return toast(errMsg(error))}dongSua();toast("Đã đóng đơn "+p.so);loadPhieu()}}
+function moSua(p){const o=donInfo(p),truoc=p.dong;
+  const dong=(l,ten)=>`<div class="sdong" data-k="${l?l.k:""}">${ten}<label>Số lượng${l?.dvt?` (${esc(l.dvt)})`:""}<input class="ssl" inputmode="decimal" value="${l?fmtN(l.sl):""}"></label><label>Giá 1 đơn vị<input class="sgia" inputmode="decimal" value="${l?.don_gia?fmtN(l.don_gia):""}"></label>`;
+  moBox("Sửa đơn",p,`<p class="help">Đổi số lượng, giá, thêm món, hoặc tích <b>Huỷ món</b>. Bản cũ được giữ trong <b>Lịch sử đơn</b>.</p>
+    <div id="sdDs">${o.dong.map(l=>dong(l,`<b>${esc(l.ten)}${l.da?` <span class="meta">đã nhận ${slg(l.da,l.dvt)}</span>`:""}</b>`)+(l.bo?`<span class="meta">Đã huỷ</span>`:l.con?`<label class="huy"><input type="checkbox" class="shuy"><span>Huỷ món</span></label>`:`<span class="meta">Đã đủ</span>`)+"</div>").join("")}</div>
+    <div class="row"><button type="button" id="sdThem">+ Thêm món</button></div>
+    <label for="sdLyDo">Lý do sửa (bắt buộc)</label><input id="sdLyDo" placeholder="vd nhà cung cấp báo đổi giá, đặt thêm">`,"Lưu thay đổi");
+  $("sdThem").onclick=()=>{$("sdDs").insertAdjacentHTML("beforeend",dong(null,`<input class="sten" list="dlItems" placeholder="Gõ mã hoặc tên hàng cần thêm" aria-label="Hàng thêm">`)+`<button type="button" class="sbo">Bỏ dòng</button></div>`);$("sdDs").lastElementChild.querySelector(".sten").focus()};
+  $("sdDs").onclick=e=>{if(e.target.closest(".sbo"))e.target.closest(".sdong").remove()};
+  $("sdLuu").onclick=async()=>{const moi=[],huy=[];
+    // ô không đụng tới thì giữ đúng số cũ (số hiện ra có thể đã làm tròn)
+    const so=(inp,cu)=>inp.value===inp.defaultValue?Number(cu||0):num(inp.value);
+    for(const d of $("sdDs").children){const q=d.querySelector(".ssl"),g=d.querySelector(".sgia"),t=d.querySelector(".sten");
+      if(t){if(!t.value.trim())continue;const i=findItem(t.value);if(!i)return toast("Chưa có trong Hàng hóa: "+t.value);if(!(num(q.value)>0))return toast("Ghi số lượng cho "+i.ten);moi.push({ma:i.ma,sl:num(q.value),don_gia:num(g.value)})}
+      else{const k=+d.dataset.k,l=truoc[k],sl=so(q,l.sl);if(!(sl>0))return toast("Số lượng phải lớn hơn 0. Muốn bỏ món thì tích Huỷ món.");moi.push({sl,don_gia:so(g,l.don_gia)});if(d.querySelector(".shuy")?.checked)huy.push(k)}}
+    const ly=$("sdLyDo").value.trim();if(!ly)return toast("Ghi lý do sửa đơn");$("sdLuu").disabled=true;
+    const {error}=await sb.rpc("sua_don",{p_don:p.id,p_truoc:truoc,p_dong:moi,p_huy:huy,p_ly_do:ly});
+    if(error){$("sdLuu").disabled=false;return toast(errMsg(error))}dongSua();lsMo.add(p.id);toast("Đã sửa đơn "+p.so);loadPhieu()}}
 
 let nhanD=null;
 function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không còn chờ giao");nhanD={id:p.id,lan:o.lan.length};

@@ -198,3 +198,8 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Bao bì mỗi ly (`supabase/028_bao_bi.sql`): món có cỡ M/L/XL; bảng `bao_bi` ghi ly, nắp/màng, tem, ống hút, muỗng, túi cho từng cỡ. Được cộng vào giá vốn và trừ kho theo số ly bán, riêng với công thức. Sửa ở Menu → Bao bì mỗi ly.
 - Lời ước tính trừ phí sàn = khách trả − thực nhận trong báo cáo sàn; chốt ca cần ghi tiền khách trả.
 - Doanh thu: bảng cả năm, món bán chạy. Kho: giá trị tồn, còn đủ dùng mấy ngày (trung bình tối đa 14 ngày). Thu chi: tab Hao hụt.
+
+### 029_sua_don.sql: sửa đơn đặt hàng, lịch sử đơn
+
+- Đơn đang chờ giao sửa được số lượng, giá, thêm món, huỷ món (bắt buộc ghi lý do) qua rpc `sua_don`. Chủ quán sửa mọi đơn; leader/quản lý có quyền duyệt sửa đơn của người khác.
+- Bảng `don_su_kien` giữ lịch sử sửa, huỷ món, đóng, mở lại. Kho → Đơn đặt hàng → "Lịch sử đơn" hoặc lọc "Lịch sử đặt hàng".
