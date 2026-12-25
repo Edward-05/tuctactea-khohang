@@ -722,6 +722,13 @@ button.knh{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10
 #view table.kndc{width:100%;border-collapse:collapse;margin:0;font-size:14px}#view table.kndc th,#view table.kndc td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:normal}
 #view table.kndc .n{text-align:right;white-space:nowrap;width:1%}.kndc tr.nh th{background:var(--soft);font-size:13px}.kndc tr[data-i]{cursor:pointer}
 .kndc .n-thieu .le,.kndc .n-thoi .le,.kndc .n-du .le{color:var(--wait);font-weight:700}.kndc .n-ok .le{color:var(--ok);font-weight:700}
+.kgia{color:var(--no);font-weight:700;font-size:13px}.kndc .kgia{display:block;font-size:12px}
+.nutlk{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;font-weight:600;text-decoration:none}
+.nccr{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.nccr .meta{display:block}.nccn{display:flex;flex-wrap:wrap;gap:6px}
+#pKk.dangdem>#kkGui>*:not(#kkMan):not(#kkXem),#pKk.dangdem>#kkGui~*{display:none}
+.kkr{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0;padding:6px 4px;border-bottom:1px solid var(--line);font-weight:400;font-size:14px}.kkr[hidden]{display:none}.kkr>span{min-width:0;overflow-wrap:anywhere}#view .kkr input{width:110px;flex:0 0 110px;text-align:right;font-weight:700}
+.kkr.xong{background:#eef8f0}#view .kkr.loi input{border-color:var(--no)}
+#kkmNut{position:sticky;bottom:0;z-index:4;background:#fff;padding:8px 0;border-top:1px solid var(--line)}
 .knf input.q{font-weight:700;border-color:var(--brand)}
 .knk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.knk select{width:auto}
 .nhan .kq{font-weight:700;font-size:13px;white-space:nowrap}.nhan .kq.t{color:var(--wait)}.nhan .kq.d{color:var(--ok)}.nhan .kq.h{color:var(--no)}.nhan select.cho.thoi{border-color:var(--no);color:var(--no)}
@@ -846,6 +853,7 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
       <button type="button" role="tab" data-p="pKk">Kiểm kê</button>
       <button type="button" role="tab" data-p="pNhap">Nhập hàng theo tháng</button>
       <button type="button" role="tab" data-p="pNxt">Hàng vào - ra</button>
+      <button type="button" role="tab" data-p="pNcc">Nhà cung cấp</button>
     </div>
 
     <div class="pane on" id="pHang">
@@ -894,6 +902,8 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
 
     <div class="pane" id="pKk">
     <div id="kkGui">
+      <div id="kkManBar" class="row" style="margin:0 0 10px"><button type="button" class="pri scanbtn" id="kkManMo">Đếm ngay trên app</button><span class="meta">Quét hoặc tìm tên hàng rồi gõ số đếm được. Hoặc làm bằng file Excel như dưới đây.</span></div>
+      <div id="kkMan"></div>
       <p class="help"><b>1.</b> Tải file có sẵn danh sách hàng. <b>2.</b> Đếm rồi ghi vào cột <b>Số đếm được</b> (hết hàng thì ghi 0, chưa đếm thì để trống). <b>3.</b> Nhập file lên, xem lệch bao nhiêu rồi gửi duyệt. Nhớ nhập số ly bán ở Chốt ca <b>trước khi đếm</b>.</p>
       <div class="filters">
         <div><label for="kkNgay">Ngày đếm</label><input type="date" id="kkNgay"></div>
@@ -921,6 +931,17 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
     <div class="scroll tbl"><table class="stack cardtbl" id="nhDs"><thead><tr><th>Ngày nhập</th><th>Số phiếu</th><th>Nhà cung cấp</th><th>Hàng nhập</th><th class="n">Tiền (₫)</th><th>Người nhập</th></tr></thead><tbody></tbody></table></div>
     <h2 class="sec">Cộng theo từng mặt hàng</h2>
     <div class="scroll tbl"><table class="stack cardtbl" id="nhHang"><thead><tr><th>Nhóm</th><th>Hàng</th><th class="n">Tổng số lượng nhập</th><th>Đơn vị</th><th class="n">Số lần nhập</th><th>Lần nhập gần nhất</th></tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="pane" id="pNcc">
+    <p class="help">Ghi số điện thoại (số Zalo) của từng nhà cung cấp để gọi hoặc nhắn đặt hàng, báo thiếu nhanh.</p>
+    <form id="nccForm" class="form" hidden>
+      <div class="grid"><div><label for="nccTen">Tên nhà cung cấp</label><input id="nccTen" list="dlNcc" required placeholder="chọn hoặc gõ tên"></div>
+        <div><label for="nccSdt">Điện thoại / Zalo</label><input id="nccSdt" inputmode="tel" placeholder="vd: 0901 234 567"></div>
+        <div><label for="nccGhi">Ghi chú</label><input id="nccGhi" placeholder="vd: giao thứ 2, thứ 5"></div></div>
+      <div class="row"><button class="pri">Lưu</button><span class="meta" id="nccMsg"></span></div>
+    </form>
+    <div id="nccDs"></div>
     </div>
 
     <div class="pane" id="pNxt">
@@ -1265,6 +1286,12 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
     </form>
     <p class="meta" style="margin:6px 0 0">Giờ Việt Nam. Chọn giờ đã qua mà hôm nay chưa gửi thì báo cáo cuối ngày được gửi ngay trong khoảng 5 phút.</p>
     </div>
+    <div id="slBox" hidden>
+    <h2 class="sec">Sao lưu dữ liệu</h2>
+    <p class="meta" style="margin:0 0 8px">Tải toàn bộ hàng hóa, phiếu, doanh thu, thu chi… về máy. Nên làm mỗi tuần và cất file ở nơi riêng (Google Drive, USB).</p>
+    <div class="row" style="margin-top:0"><button type="button" class="pri" id="slXls">Sao lưu ra Excel</button><button type="button" id="slJson">Tải bản đầy đủ (.json)</button></div>
+    <p class="meta" id="slMsg"></p>
+    </div>
     <h2 class="sec">Đổi mật khẩu</h2>
     <form id="pwForm">
       <label for="pwNew">Mật khẩu mới</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required>
@@ -1424,7 +1451,7 @@ async function boot(){
   renderLoai();
   if(!canSend()){$("send").disabled=true;$("sendMsg").textContent="Tài khoản của bạn chưa được cấp quyền gửi phiếu."}
   route();
-  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")||canDuyetAny()?loadTc():null,loadSan()]);
+  await Promise.all([loadItems(),loadPeople(),loadPhieu(),loadTon(),loadCa(),loadMon(),loadBan(),loadHop(),xemTien()||coQ("chot_ca")||canDuyetAny()?loadTc():null,loadSan(),loadNcc()]);
   if(location.hash==="#nhat-ky")loadLog();
   sb.channel("kho").on("postgres_changes",{event:"*",schema:"public",table:"phieu"},()=>{debounce(loadPhieu);debounce(loadTon)})
     .on("postgres_changes",{event:"*",schema:"public",table:"hang"},()=>{debounce(loadItems);debounce(loadTon)})
@@ -1565,7 +1592,7 @@ function card(p,mode){const s=p.trang_thai,k=LOAI[p.loai]?p.loai:"KH";
   ${mode==="admin"&&s==="cho"&&p.nguoi_gui===me&&role!=="chu"?`<div class="meta" style="margin-top:6px">Phiếu của bạn: cần người khác duyệt.</div>`:""}
   ${mode==="mine"&&s==="cho"?`<div class="row" style="margin-top:10px"><button data-w="${esc(p.id)}">Rút phiếu</button></div>`:""}
   ${mode==="mine"&&s!=="cho"&&role==="chu"?`<div class="row" style="margin-top:10px"><button data-o="${esc(p.id)}">Mở lại để duyệt lại</button></div>`:""}</div></article>`}
-function render(){if(!role||role==="moi")return;giaMap=null;renderNhap();renderDat();renderDon();renderKk();renderTien();
+function render(){if(!role||role==="moi")return;giaMap=null;$("slBox").hidden=!isAdmin();renderNhap();renderDat();renderDon();renderNcc();renderKk();renderTien();
   const pend=phieu.filter(p=>p.trang_thai==="cho"),mo=today().slice(0,7);
   const chi=tcRows.filter(r=>r.trang_thai==="cho"),soCho=pend.length+chi.length;renderChiCho(chi);
   $("fCho").textContent=soCho;$("fThang").textContent=phieu.filter(p=>(p.ngay||"").startsWith(mo)).length;$("fHang").textContent=items.size;
@@ -1787,18 +1814,52 @@ $("kkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
     const l=ds.get(i.ma)||{ma:i.ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",sl:0,ghi_chu:"",he_thong:may.get(i.ma)??null};l.sl=lam3(l.sl+sl);l.ghi_chu=[l.ghi_chu,g(r,"gc")].filter(Boolean).join("; ");ds.set(i.ma,l)}
   if(!ds.size&&!loi.length)return toast("File chưa ghi số đếm nào");
   kk={ten:f.name,ngay,ds:[...ds.values()].sort((a,b)=>Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a)),loi,trong};renderKkXem()};
-$("kkNgay").addEventListener("change",()=>{if(kk){kk=null;renderKkXem();toast("Đã đổi ngày, chọn lại file")}});
+$("kkNgay").addEventListener("change",()=>{if(kk){const m=kk.man;kk=null;renderKkXem();if(m)kkmVe();else toast("Đã đổi ngày, chọn lại file")}});
+
+/* ---------- đếm kho ngay trên app: quét, gõ số, xem lệch rồi gửi duyệt ---------- */
+let kkm=null;
+const kkmKhoa=()=>"kkDem:"+me;
+function kkmLuu(){try{localStorage.setItem(kkmKhoa(),JSON.stringify(kkm))}catch{}}
+function kkmDoc(){try{const d=JSON.parse(localStorage.getItem(kkmKhoa()));if(d?.v)return d}catch{}return {v:{}}}
+function kkmDong(){kkm=null;$("kkMan").innerHTML="";$("pKk").classList.remove("dangdem")}
+function kkmXoaHet(){try{localStorage.removeItem(kkmKhoa())}catch{}kkmDong()}
+function kkmVe(){if(!kkm)return;const ds=[...items.values()].sort((a,b)=>a.nhom.localeCompare(b.nhom)||a.ten.localeCompare(b.ten));
+  $("pKk").classList.add("dangdem");
+  $("kkMan").innerHTML=`<div class="kkm"><div class="knbar"><b id="kkmDem"></b><button type="button" class="pri scanbtn" id="kkmQuet">Quét mã vạch</button></div>
+    <div class="knfind"><input id="kkmTim" type="search" placeholder="Tìm tên hàng" aria-label="Tìm tên hàng"><span class="knloc" id="kkmLoc"><button type="button" data-f="" aria-pressed="true">Tất cả</button><button type="button" data-f="chua" aria-pressed="false">Chưa đếm</button><button type="button" data-f="xong" aria-pressed="false">Đã đếm</button></span></div>
+    <div id="kkmDs">${ds.map(i=>`<label class="kkr" data-ma="${esc(i.ma)}"><span>${tag(i.nhom)} ${esc(i.ten)} <span class="meta">${esc(i.dvt||"")}</span></span><input inputmode="decimal" placeholder="đếm được" value="${esc(kkm.v[i.ma]??"")}"></label>`).join("")}</div>
+    <div class="row nut" id="kkmNut"><button type="button" class="pri" id="kkmXem">Xem chênh lệch</button><button type="button" id="kkmThoat">Để sau</button><button type="button" id="kkmXoa">Xóa số đã đếm</button></div></div>`;
+  $("kkmDs").oninput=e=>{const r=e.target.closest("[data-ma]"),v=e.target.value.trim();v?kkm.v[r.dataset.ma]=v:delete kkm.v[r.dataset.ma];kkmLuu();kkmDem()};
+  $("kkmTim").oninput=()=>kkmLocDs();
+  $("kkmLoc").onclick=e=>{const b=e.target.closest("[data-f]");if(b)kkmLocDs(b.dataset.f)};
+  $("kkmQuet").onclick=()=>moQuet("Quét hàng đang đếm",c=>{const i=byVach(c)||items.get(c.toUpperCase());i?kkmToi(i):chuaCoMa(c,kkmToi)},true);
+  $("kkmThoat").onclick=()=>{kkmDong();toast("Số đã đếm được giữ lại trên máy này")};
+  let hoi=0;$("kkmXoa").onclick=()=>{if(!hoi){hoi=1;$("kkmXoa").textContent="Bấm lần nữa để xóa";setTimeout(()=>{hoi=0;if($("kkmXoa"))$("kkmXoa").textContent="Xóa số đã đếm"},4000);return}kkm.v={};kkmLuu();kkmVe()};
+  $("kkmXem").onclick=kkmXem;kkmDem();ghimThanh($("kkMan").querySelector(".knbar"),$("kkmNut"))}
+function kkmDem(){const rs=[...$("kkmDs").children];let n=0;for(const r of rs){const v=r.querySelector("input").value.trim(),x=!!v;r.classList.toggle("xong",x);r.classList.toggle("loi",x&&!(num(v)>=0));n+=x}$("kkmDem").textContent=`Đã đếm ${n}/${rs.length}`}
+function kkmLocDs(f){const box=$("kkmLoc");if(f!=null)for(const b of box.children)b.setAttribute("aria-pressed",b.dataset.f===f);
+  const loc=box.querySelector("[aria-pressed=true]").dataset.f,q=boDau($("kkmTim").value.trim());
+  for(const r of $("kkmDs").children){const i=items.get(r.dataset.ma),x=r.classList.contains("xong");r.hidden=(loc==="xong"&&!x)||(loc==="chua"&&x)||(!!q&&!boDau(i.ma+" "+i.ten).includes(q))}}
+function kkmToi(i){dongQuet();$("kkmTim").value="";kkmLocDs("");const r=$("kkmDs").querySelector(`[data-ma="${CSS.escape(i.ma)}"]`);if(!r)return;
+  r.scrollIntoView({block:"center"});r.querySelector("input").focus()}
+async function kkmXem(){const ngay=$("kkNgay").value||today();if(ngay>today())return toast("Ngày đếm không thể sau hôm nay");
+  const ds=Object.entries(kkm.v).filter(([ma])=>items.has(ma));if(!ds.length)return toast("Chưa đếm món nào");
+  const sai=ds.find(([,v])=>!(num(v)>=0));if(sai)return toast("Số đếm của "+items.get(sai[0]).ten+" không hợp lệ");
+  let may;try{may=await soMay(ngay)}catch(e){return toast("Chưa lấy được số trong kho: "+errMsg(e))}
+  kk={man:true,ten:"Đếm trên app",ngay,loi:[],trong:items.size-ds.length,ds:ds.map(([ma,v])=>{const i=items.get(ma);return {ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",sl:lam3(num(v)),ghi_chu:"",he_thong:may.get(ma)??null}}).sort((a,b)=>Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a))};
+  $("kkMan").innerHTML="";renderKkXem();$("kkXem").scrollIntoView({block:"start"})}
+$("kkManMo").onclick=()=>{if(!items.size)return toast("Chưa có hàng nào trong Hàng hóa");kk=null;renderKkXem();kkm=kkmDoc();kkmVe()};
 const kkBang=ds=>`<div class="scroll tbl"><table class="stack cardtbl"><thead><tr><th>Hàng</th><th class="n">Máy ghi</th><th class="n">Đếm được</th><th>Chênh lệch</th>${xemTien()?'<th class="n">Tiền lệch (₫)</th>':""}<th>Ghi chú</th></tr></thead><tbody>${ds.map(l=>{const t=lechTien(l);
   return `<tr><td>${tag(l.nhom)} ${esc(l.ten)}</td><td class="n" data-l="Máy ghi">${l.he_thong==null?"–":fmtN(l.he_thong)}</td><td class="n" data-l="Đếm được"><b>${fmtN(l.sl)}</b> ${esc(l.dvt||"")}</td><td>${lechTxt(lech(l),l.dvt)}</td>${xemTien()?`<td class="n" data-l="Tiền lệch">${lech(l)==null?"–":t==null?"chưa có giá":fmtN(Math.round(t))}</td>`:""}<td>${esc(l.ghi_chu)}</td></tr>`}).join("")}</tbody></table></div>`;
 const kkDem=ds=>({thieu:ds.filter(l=>lech(l)<0).length,du:ds.filter(l=>lech(l)>0).length});
 function renderKkXem(){if(!kk){$("kkXem").innerHTML="";return}const c=kkDem(kk.ds);
   $("kkXem").innerHTML=`<div class="sapo"><div class="hd"><b>${esc(kk.ten)}</b><br>Đếm ngày ${vnDate(kk.ngay)}: ${kk.ds.length} mặt hàng, <span class="lThieu">${c.thieu} bị thiếu</span>, <span class="lDu">${c.du} bị dư</span>.${kk.trong?` ${kk.trong} hàng để trống, kho giữ nguyên số cũ.`:""}
     ${kk.loi.length?`<p class="canh">${kk.loi.length} dòng bị bỏ qua: ${kk.loi.map(x=>esc(x.join(": "))).join("; ")}</p>`:""}</div>${kk.ds.length?kkBang(kk.ds):""}
-    <div class="ft"><div class="row" style="margin:0"><button type="button" class="pri" id="kkOk" ${kk.ds.length?"":"disabled"}>Gửi phiếu kiểm kê</button><button type="button" id="kkHuy">Bỏ file này</button></div><p class="meta" style="margin:8px 0 0">Kho chỉ đổi theo số đếm sau khi phiếu được duyệt.</p></div></div>`;
-  $("kkHuy").onclick=()=>{kk=null;renderKkXem()};
-  $("kkOk").onclick=async()=>{$("kkOk").disabled=true;const p={loai:"KK",ngay:kk.ngay,ncc:null,ma_don:null,tien:0,dong:kk.ds,ghi_chu:"Nhập từ file "+kk.ten,so:"KK-"+kk.ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase()};
+    <div class="ft"><div class="row" style="margin:0"><button type="button" class="pri" id="kkOk" ${kk.ds.length?"":"disabled"}>Gửi phiếu kiểm kê</button><button type="button" id="kkHuy">${kk.man?"Quay lại đếm tiếp":"Bỏ file này"}</button></div><p class="meta" style="margin:8px 0 0">Kho chỉ đổi theo số đếm sau khi phiếu được duyệt.</p></div></div>`;
+  $("kkHuy").onclick=()=>{const m=kk.man;kk=null;renderKkXem();if(m)kkmVe()};
+  $("kkOk").onclick=async()=>{$("kkOk").disabled=true;const p={loai:"KK",ngay:kk.ngay,ncc:null,ma_don:null,tien:0,dong:kk.ds,ghi_chu:kk.man?"Đếm trên app":"Nhập từ file "+kk.ten,so:"KK-"+kk.ngay.slice(2).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase()};
     const {error}=await sb.from("phieu").insert(p);if(error){$("kkOk").disabled=false;return toast("Chưa gửi được: "+errMsg(error))}
-    toast(`Đã gửi phiếu ${p.so}, đang chờ duyệt`);kk=null;renderKkXem();loadPhieu()}}
+    toast(`Đã gửi phiếu ${p.so}, đang chờ duyệt`);if(kk.man)kkmXoaHet();kk=null;renderKkXem();loadPhieu()}}
 function renderKk(){if(!role||role==="moi")return;$("kkGui").hidden=!coQ("KK");const ds=phieu.filter(p=>p.loai==="KK").sort((a,b)=>b.ngay.localeCompare(a.ngay)||String(b.gui_luc).localeCompare(String(a.gui_luc)));
   $("kkDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const c=kkDem(p.dong),so=p.dong.some(l=>l.he_thong!=null),t=p.dong.reduce((a,l)=>a+(lechTien(l)||0),0),k=x=>so?x:"–";
     return `<tr data-kk="${esc(p.id)}" class="${p.id===kkSel?"sel":""}"><td>${vnDate(p.ngay)}</td><td>${esc(p.so)}</td><td>${esc(nm(p.nguoi_gui))}</td><td><span class="st st-${p.trang_thai}">${ST[p.trang_thai]}</span></td><td class="n" data-l="Mặt hàng">${p.dong.length}</td><td class="n" data-l="Thiếu">${k(c.thieu)}</td><td class="n" data-l="Dư">${k(c.du)}</td><td class="n" data-l="Tiền lệch">${xemTien()&&so?fmtN(Math.round(t)):"–"}</td></tr>`}).join(""):`<tr><td colspan="8" class="empty">Chưa có lần kiểm kê nào.</td></tr>`;
@@ -2400,6 +2461,50 @@ $("sanXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện E
 
 /* ---------- công nợ nhà cung cấp ---------- */
 const nccK=n=>String(n||"").trim().toLowerCase();
+let nccDs=new Map();
+const soZalo=n=>(nccDs.get(nccK(n))?.sdt||"").replace(/\D/g,"");
+const linkZalo=n=>soZalo(n)?`<a class="nutlk" href="https://zalo.me/${soZalo(n)}" target="_blank" rel="noopener">Mở Zalo ${esc(n)}</a>`:"";
+async function loadNcc(){const {data,error}=await sb.from("ncc").select("*").order("ten");if(error)return;nccDs=new Map(data.map(x=>[nccK(x.ten),x]));renderNcc();renderDon()}
+function renderNcc(){if(!role||role==="moi")return;$("nccForm").hidden=!isAdmin();
+  const M=new Map();for(const p of phieu)if(p.ncc?.trim()){const k=nccK(p.ncc),o=M.get(k)||{ten:p.ncc.trim(),don:0,cuoi:""};if(p.loai==="NH"&&p.trang_thai==="ok"){o.don++;if(p.ngay>o.cuoi)o.cuoi=p.ngay}M.set(k,o)}
+  for(const [k,x] of nccDs)if(!M.has(k))M.set(k,{ten:x.ten,don:0,cuoi:""});
+  const ds=[...M].sort((a,b)=>a[1].ten.localeCompare(b[1].ten));
+  $("nccDs").innerHTML=ds.length?ds.map(([k,o])=>{const x=nccDs.get(k),so=(x?.sdt||"").replace(/\D/g,"");return `<div class="nccr"><div><b>${esc(o.ten)}</b><span class="meta">${[x?.sdt?esc(x.sdt):"chưa có số",x?.ghi_chu?esc(x.ghi_chu):"",o.don?`${o.don} lần nhập, gần nhất ${vnDate(o.cuoi)}`:""].filter(Boolean).join(" · ")}</span></div>
+    <span class="nccn">${so?`<a class="nutlk" href="tel:${so}">Gọi</a><a class="nutlk" href="https://zalo.me/${so}" target="_blank" rel="noopener">Zalo</a>`:""}${isAdmin()?`<button type="button" data-sua="${esc(o.ten)}">${x?"Sửa":"Thêm số"}</button>`:""}${x&&role==="chu"?`<button type="button" data-xoa="${esc(x.ten)}">Xóa số</button>`:""}</span></div>`}).join("")
+    :`<p class="empty">Chưa có nhà cung cấp nào.</p>`}
+$("nccForm").onsubmit=async e=>{e.preventDefault();const go=$("nccTen").value.trim();if(!go)return;const ten=nccDs.get(nccK(go))?.ten||go;
+  const {error}=await sb.from("ncc").upsert({ten,sdt:$("nccSdt").value.trim()||null,ghi_chu:$("nccGhi").value.trim()||null,sua_luc:new Date().toISOString()},{onConflict:"ten"});
+  if(error)return toast("Chưa lưu được: "+errMsg(error));$("nccForm").reset();toast("Đã lưu "+ten);loadNcc()};
+let nccHoi="";
+$("nccDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sua){const x=nccDs.get(nccK(b.dataset.sua));$("nccTen").value=x?.ten||b.dataset.sua;$("nccSdt").value=x?.sdt||"";$("nccGhi").value=x?.ghi_chu||"";$("nccForm").scrollIntoView({block:"center"});return $("nccSdt").focus()}
+  const t=b.dataset.xoa;if(nccHoi!==t){nccHoi=t;b.textContent="Bấm lần nữa để xóa";setTimeout(()=>{if(nccHoi===t){nccHoi="";renderNcc()}},4000);return}nccHoi="";
+  const {error}=await sb.from("ncc").delete().eq("ten",t);if(error)return toast(errMsg(error));loadNcc()});
+
+/* ---------- sao lưu toàn bộ dữ liệu về máy ---------- */
+const SL_BANG=[["hang","Hang hoa"],["ton_kho","Ton kho"],["phieu","Phieu"],["mon","Menu"],["cong_thuc","Cong thuc"],["gia_mon","Lich su gia"],["cong_thuc_ls","Lich su cong thuc"],["ban_mon","So ly ban"],["chot_ca","Chot ca"],["thu_chi","Thu chi"],["hop_khui","Hop da khui"],["ncc","Nha cung cap"],["don_dong","Don da dong"],["don_bo","Mon khong giao"],["don_tick","Dang kiem"],["bao_cao_san","Bao cao san"],["ten_sapo","Ten Sapo"],["nguoi_dung","Nhan su"],["chuc_vu","Chuc vu"],["cai_dat_bc","Cai dat"],["nhat_ky","Lich su thao tac"]];
+async function slLay(){const du={},loi=[];
+  for(const [b] of SL_BANG){if(b==="nhat_ky"&&role!=="chu")continue;const ds=[];
+    for(let i=0;;i+=1000){$("slMsg").textContent=`Đang tải ${b}…`;const {data,error}=await sb.from(b).select("*").range(i,i+999);if(error){loi.push(b);break}ds.push(...data);if(data.length<1000)break}
+    du[b]=ds}
+  return {du,loi}}
+const slO=v=>v==null?"":typeof v==="object"?JSON.stringify(v).slice(0,32000):typeof v==="string"?v.slice(0,32000):v;
+async function slChay(kieu){if(kieu==="xls"&&!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
+  const nut=[$("slXls"),$("slJson")];for(const b of nut)b.disabled=true;
+  try{const {du,loi}=await slLay();if(!du.hang?.length&&!du.phieu?.length)throw new Error("không tải được dữ liệu, kiểm tra mạng rồi thử lại");
+    const ten="TucTacTea_SaoLuu_"+today();
+    if(kieu==="json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({luc:new Date().toISOString(),du},null,1)],{type:"application/json"}));a.download=ten+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);ghiTT("xuat_excel",a.download)}
+    else{const wb=XLSX.utils.book_new(),them=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,slO(v)])))),n);
+      for(const [b,n] of SL_BANG){if(!du[b])continue;
+        if(b!=="phieu"){them(n,du[b]);continue}
+        them(n,du[b].map(({dong,...p})=>p));
+        them("Chi tiet phieu",du[b].flatMap(p=>(p.dong||[]).map((l,k)=>({so_phieu:p.so,loai:p.loai,ngay:p.ngay,trang_thai:p.trang_thai,ncc:p.ncc,dong_so:k+1,...l}))))}
+      xuat(wb,ten+".xlsx")}
+    const tin=`${du.hang.length} mặt hàng, ${du.phieu.length} phiếu`+(loi.length?`. Chưa lấy được: ${loi.join(", ")}`:"");
+    $("slMsg").textContent="Đã tải về: "+tin+". File nằm trong mục Tải về của máy."}
+  catch(e){$("slMsg").textContent="Chưa sao lưu được: "+(e.message||e)}
+  for(const b of nut)b.disabled=false}
+$("slXls").onclick=()=>slChay("xls");$("slJson").onclick=()=>slChay("json");
 function congNo(){const M=new Map(),get=n=>{const k=nccK(n);if(!M.has(k))M.set(k,{ten:String(n||"").trim()||"(chưa ghi nhà cung cấp)",nhap:0,traNgay:0,traHang:0,traSau:0,ps:[]});return M.get(k)};
   for(const p of phieu)if(p.trang_thai==="ok"&&Number(p.tien)>0){if(p.loai==="NH"){const o=get(p.ncc);o.nhap+=+p.tien;o.traNgay+=+(p.da_tra||0);o.ps.push(p)}else if(p.loai==="TR")get(p.ncc).traHang+=+p.tien}
   for(const t of tcRows)if(t.nhom==="tra_ncc"&&daDuyet(t))get(t.ncc).traSau+=+t.so_tien;
@@ -2446,7 +2551,7 @@ function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.fil
       <td class="n" data-l="Đặt">${fmtN(l.sl)} ${esc(l.dvt)}</td><td class="n" data-l="Đã nhận">${l.da?fmtN(l.da):"–"}</td><td class="n ${l.bo?"":l.con?(l.da?"thieu":""):"du"}" data-l="Còn thiếu">${l.bo?`<span class="st st-tuchoi">Không giao ${fmtN(l.thieu)}</span>${isAdmin()&&!o.kin?`<button type="button" class="mini" data-mmo="${esc(p.id)}" data-k="${l.k}">Mở lại</button>`:""}`:l.con?fmtN(l.con)+(o.mo&&coQ("duyet")?`<button type="button" class="mini" data-mbo="${esc(p.id)}" data-k="${l.k}">Không giao nữa</button>`:""):"Đủ"}</td>${G?`<td class="n" data-l="Giá đặt">${l.don_gia?fmtN(l.don_gia):"–"}</td><td class="n" data-l="Thành tiền">${l.don_gia?fmtN(Math.round(l.don_gia*l.sl)):"–"}</td>`:""}</tr>`}).join("")}</tbody></table>
     ${o.mo?`<div class="tickbar"><span data-dem="${esc(p.id)}">${demTick(o)}</span><button type="button" data-chua="${esc(p.id)}">${chiChua.has(p.id)?"Xem tất cả món":"Chỉ xem món chưa tích"}</button></div>`:""}
     <div class="ft">${p.tien?`<span>Tổng đơn <b>${fmtM(p.tien)}</b></span>`:""}${o.lan.length?`<span class="meta">Đã nhận ${o.lan.length} lần: ${o.lan.map(x=>vnDate(x.ngay)).join(", ")}${cd?` (${cd} lần chờ duyệt)`:""}</span>`:""}${o.kin?`<span class="meta">${esc(o.kin.ly_do||"Đã đóng")}</span>`:""}${p.ghi_chu?`<span class="meta">${esc(p.ghi_chu)}</span>`:""}
-      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Đóng cả đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}</span></div></div>`}).join("")
+      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Đóng cả đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}</span></div></div>`}).join("")
     :`<p class="empty">${loc?"Chưa có đơn đặt hàng nào.":"Không có đơn nào đang chờ giao."}</p>`}
 $("donLoc").onchange=renderDon;
 $("donMoi").onclick=()=>{loai="DH";renderLoai();location.hash="gui"};
@@ -2491,28 +2596,35 @@ function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không c
   /* đang nhận hàng: ẩn danh sách đơn cho đỡ rối */
   $("pDon").classList.add("dangnhan");knBuoc(1);
   /* nút cuối màn kiểm dính sát đáy vùng cuộn */
-  let sc=$("nhanBox").parentElement;while(sc&&!/(auto|scroll)/.test(getComputedStyle(sc).overflowY))sc=sc.parentElement;
-  if(sc){const n=document.querySelector("nav"),r=n?.getBoundingClientRect(),che=r&&getComputedStyle(n).position==="fixed"&&r.top>innerHeight/2?Math.max(0,sc.getBoundingClientRect().bottom-r.top):0;
-    $("knNut").style.bottom=che-parseFloat(getComputedStyle(sc).paddingBottom)+"px"}
+  ghimThanh(null,$("knNut"));
   for(const l of o.dong)if(l.con){const t=nhanDong(l),d=donTick.get(p.id+"|"+l.k);if(d)knDien(t,d.du_lieu)}
   $("nhThem").onclick=()=>{const t=nhanDong(null);knLoc("");knMo(t);t._chon.focus()};
   $("nhBo").onclick=dongNhan;
   $("nhDu").onclick=async()=>{const ds=knDs().filter(t=>t._l&&!t.classList.contains("xong"));for(const t of ds)knDien(t,null);nhanTinh();await knLuu(ds)};
   $("knQuet").onclick=knQuet;$("knTim").oninput=()=>knLoc();
-  /* thanh quét dính ngay dưới hàng tab, không đè lên tab */
-  const tb=$("tkTabs"),cs=tb&&getComputedStyle(tb);if(cs?.position==="sticky")$("nhanBox").querySelector(".knbar").style.top=(parseFloat(cs.top)||0)+tb.offsetHeight+"px";
+  ghimThanh($("nhanBox").querySelector(".knbar"),null);
   $("nhanBox").querySelector(".knloc").onclick=e=>{const b=e.target.closest("[data-f]");if(b)knLoc(b.dataset.f)};
   for(const id of["nhTien","nhTra"])$(id).addEventListener("blur",()=>{if($(id).value.trim())$(id).value=num($(id).value).toLocaleString("vi-VN")});
   $("nhDong").oninput=nhanTinh;$("nhTien").oninput=nhanTinh;$("nhXong").onclick=nhanHoi;nhanTinh();$("nhanBox").firstElementChild.scrollIntoView({behavior:"smooth",block:"start"})}
 const knDs=()=>[...$("nhDong")?.children||[]];
+/* thanh trên dính ngay dưới hàng tab; hàng nút dưới dính sát đáy vùng cuộn, trên thanh menu điện thoại */
+function ghimThanh(tren,duoi){const tb=$("tkTabs"),cs=tb&&getComputedStyle(tb);if(tren&&cs?.position==="sticky")tren.style.top=(parseFloat(cs.top)||0)+tb.offsetHeight+"px";
+  if(!duoi)return;let sc=duoi.parentElement;while(sc&&!/(auto|scroll)/.test(getComputedStyle(sc).overflowY))sc=sc.parentElement;
+  if(sc){const n=document.querySelector("nav"),r=n?.getBoundingClientRect(),che=r&&getComputedStyle(n).position==="fixed"&&r.top>innerHeight/2?Math.max(0,sc.getBoundingClientRect().bottom-r.top):0;
+    duoi.style.bottom=che-parseFloat(getComputedStyle(sc).paddingBottom)+"px"}}
 function dongNhan(){nhanD=null;$("nhanBox").innerHTML="";$("pDon").classList.remove("dangnhan")}
 function knBuoc(n){$("knB1").hidden=n!==1;$("knB2").hidden=n!==2;$("knBuoc").textContent=n===1?"Bước 1/2: Kiểm hàng":"Bước 2/2: Đối chiếu với đơn đặt hàng";$("nhanBox").firstElementChild.scrollIntoView({block:"start"})}
+/* cảnh báo giá: so với lần nhập trước, rồi với giá ghi trên đơn đặt (lệch trên 1%) */
+function knTangGia(t){const g=num(t._g.value);if(!(g>0))return null;const truoc=t._it&&giaNhap(t._it.ma),ds=[];
+  if(truoc)ds.push({ref:truoc.gia,nhan:truoc.nguon==="tay"?"giá tham khảo":"lần nhập trước",ten:truoc.nguon==="tay"?"tham khảo":"lần trước"});
+  if(t._l?.don_gia>0)ds.push({ref:Number(t._l.don_gia),nhan:"giá lúc đặt",ten:"lúc đặt"});
+  const x=ds.find(x=>g>x.ref*1.01);return x?{...x,pc:Math.max(1,Math.round((g/x.ref-1)*100))}:null}
 /* bước 2: bảng Cần / Nhận / Lệch, món lệch lên đầu; bấm vào dòng để quay lại sửa */
 const KN_NHOM=[["thieu","Thiếu, chờ giao bù"],["thoi","Thiếu, không giao nữa"],["chua","Chưa kiểm: không cộng kho, vẫn chờ giao"],["du","Dư so với đơn"],["ngoai","Ngoài đơn"],["ok","Giao đủ"]];
 function veDoiChieu(){const ds=knDs(),R=ds.map((t,i)=>{const l=t._l,x=t.classList.contains("xong");if(!l&&!x)return null;const can=l?l.con:0,sl=x?num(t._sl.value):0;
-    return {i,x,can,sl,ten:t._it?.ten||l?.ten||"",dv:l?.dvt||t._it?.dvt||"",le:+(sl-can).toFixed(4),nhom:!x?"chua":!l?"ngoai":sl<can?(t._cho.value?"thoi":"thieu"):sl>can?"du":"ok",co:!!l}}).filter(Boolean);
-  $("knBang").innerHTML=`<p class="kndem">${KN_NHOM.map(([k,n])=>{const c=R.filter(r=>r.nhom===k).length;return c?`<span class="n-${k}">${n.split(/[,:]/)[0]}${k==="thoi"?" hẳn":""} <b>${c}</b></span>`:""}).join("")}</p>
-    <table class="kndc"><thead><tr><th>Hàng</th><th class="n">Cần</th><th class="n">Nhận</th><th class="n">Lệch</th></tr></thead>${KN_NHOM.map(([k,n])=>{const g=R.filter(r=>r.nhom===k);return g.length?`<tbody class="n-${k}"><tr class="nh"><th colspan="4">${n} (${g.length})</th></tr>${g.map(r=>`<tr data-i="${r.i}"><td>${esc(r.ten)} <span class="meta">${esc(r.dv)}</span></td><td class="n">${r.co?fmtN(r.can):"–"}</td><td class="n">${r.x?fmtN(r.sl):"–"}</td><td class="n le">${!r.x||!r.co?"–":r.le<0?"−"+fmtN(-r.le):r.le>0?"+"+fmtN(r.le):"✓"}</td></tr>`).join("")}</tbody>`:""}).join("")}</table>
+    return {i,x,can,sl,ten:t._it?.ten||l?.ten||"",dv:l?.dvt||t._it?.dvt||"",le:+(sl-can).toFixed(4),gia:x?knTangGia(t):null,nhom:!x?"chua":!l?"ngoai":sl<can?(t._cho.value?"thoi":"thieu"):sl>can?"du":"ok",co:!!l}}).filter(Boolean);
+  $("knBang").innerHTML=`<p class="kndem">${KN_NHOM.map(([k,n])=>{const c=R.filter(r=>r.nhom===k).length;return c?`<span class="n-${k}">${n.split(/[,:]/)[0]}${k==="thoi"?" hẳn":""} <b>${c}</b></span>`:""}).join("")}${R.some(r=>r.gia)?`<span class="n-thieu">Giá tăng <b>${R.filter(r=>r.gia).length}</b></span>`:""}</p>
+    <table class="kndc"><thead><tr><th>Hàng</th><th class="n">Cần</th><th class="n">Nhận</th><th class="n">Lệch</th></tr></thead>${KN_NHOM.map(([k,n])=>{const g=R.filter(r=>r.nhom===k);return g.length?`<tbody class="n-${k}"><tr class="nh"><th colspan="4">${n} (${g.length})</th></tr>${g.map(r=>`<tr data-i="${r.i}"><td>${esc(r.ten)} <span class="meta">${esc(r.dv)}</span>${r.gia?`<span class="kgia">Giá tăng ${r.gia.pc}% so với ${r.gia.nhan}</span>`:""}</td><td class="n">${r.co?fmtN(r.can):"–"}</td><td class="n">${r.x?fmtN(r.sl):"–"}</td><td class="n le">${!r.x||!r.co?"–":r.le<0?"−"+fmtN(-r.le):r.le>0?"+"+fmtN(r.le):"✓"}</td></tr>`).join("")}</tbody>`:""}).join("")}</table>
     <p class="meta">Bấm vào một món để quay lại sửa.</p>`;
   $("knBang").querySelector("table").onclick=e=>{const r=e.target.closest("tr[data-i]");if(!r)return;knBuoc(1);knLoc("");knMo(knDs()[+r.dataset.i])}}
 function nhanDong(l){const t=document.createElement("div"),i=l&&items.get(l.ma),g=l?.don_gia;t._l=l;t._it=i||null;t.className="kn";
@@ -2522,6 +2634,7 @@ function nhanDong(l){const t=document.createElement("div"),i=l&&items.get(l.ma),
       <label>Thực nhận<input class="q" inputmode="decimal" placeholder="đếm được"></label><label>Giá 1 đơn vị (₫)<input class="g" inputmode="numeric" placeholder="đ" value="${g?Number(g).toLocaleString("vi-VN",{maximumFractionDigits:4}):""}"></label>
       <label>Hạn sử dụng<input type="date" class="h"></label><label>Ngày sản xuất<input type="date" class="s"></label><label>Số lô<input class="l" placeholder="nếu có"></label><label class="gh">Ghi chú<input class="n"></label>
       <p class="ca knk"><span class="kq"></span><select class="cho" hidden aria-label="Phần thiếu"><option value="">Chờ giao tiếp</option><option value="thoi">Không giao nữa</option></select><span class="tt"></span></p>
+      <p class="ca kgia" hidden></p>
       <div class="ca knn"><button type="button" class="pri" data-v="luu">Đã kiểm</button><button type="button" data-v="tiep">Đã kiểm, quét món tiếp</button>${l?`<button type="button" data-v="chua" class="knchua">Chưa giao món này</button>`:""}<button type="button" data-v="bo">Bỏ kiểm</button></div></div>`;
   const q=s=>t.querySelector(s);t._sl=q(".q");t._g=q(".g");t._kq=q(".kq");t._cho=q(".cho");t._hsd=q(".h");t._nsx=q(".s");t._lo=q(".l");t._gc=q(".n");t._tt=q(".tt");t._chon=q(".c");
   t._cho.onchange=nhanTinh;
@@ -2575,6 +2688,7 @@ function nhanTinh(){let tong=0,xong=0;const ds=knDs();for(const t of ds){const v
     if(!t._l){k.textContent=t._it&&v?t._it.dvt||"":"";k.className="kq"}
     else{const e=+(sl-t._l.con).toFixed(4),th=!!v&&e<0;t._cho.hidden=!th;t._cho.classList.toggle("thoi",th&&!!t._cho.value);
       k.textContent=!v?"":!sl?"Không giao":e<0?"Thiếu "+fmtN(-e):e?"Dư "+fmtN(e):"Đủ";k.className="kq "+(!sl?"h":e?"t":"d")}
+    const tg=knTangGia(t),kg=t.querySelector(".kgia");kg.hidden=!tg;kg.textContent=tg?`Giá cao hơn ${tg.nhan} ${tg.pc}% (${tg.ten} ${fmtN(tg.ref)} đ)`:"";t.classList.toggle("tanggia",!!tg);
     const dv=t._l?.dvt||t._it?.dvt||"";
     t.querySelector(".knm").textContent=x?["Nhận "+fmtN(sl)+" "+dv,t._hsd.value?"HSD "+vnDate(t._hsd.value):"",t._nsx.value?"NSX "+vnDate(t._nsx.value):"",t._lo.value.trim()?"lô "+t._lo.value.trim():"",!t._cho.hidden&&t._cho.value?"không giao phần thiếu":""].filter(Boolean).join(" · "):"";
     const th=x&&!!t._l&&sl<t._l.con;t.classList.toggle("thieuhang",th);
@@ -2592,7 +2706,7 @@ function nhanGom(){const dong=[],p_bo=[],ks=[];let loi="",du=0,thieu=0,chua=0;
 function nhanHoi(){const g=nhanGom();if(g.loi){knLoc("");return toast(g.loi)}
   if(!g.dong.length)return toast("Chưa kiểm món nào có hàng. Quét hoặc bấm vào món để kiểm trước.");
   const bu=knDs().filter(t=>t._l&&t.classList.contains("xong")&&!t._cho.value&&num(t._sl.value)<t._l.con).map(t=>({ten:t._l.ten,sl:+(t._l.con-num(t._sl.value)).toFixed(4),dvt:t._l.dvt})),b=$("knXn");
-  b.innerHTML=`<button type="button" class="pri" id="nhOk">${role==="chu"?`Xác nhận, cộng ${g.dong.length} món vào kho`:"Gửi phiếu nhận hàng để duyệt"}</button>${bu.length?`<button type="button" id="knBao">Chép tin báo thiếu ${bu.length} món (gửi Zalo)</button>`:""}<button type="button" id="knLai">Quay lại kiểm tiếp</button>`;
+  b.innerHTML=`<button type="button" class="pri" id="nhOk">${role==="chu"?`Xác nhận, cộng ${g.dong.length} món vào kho`:"Gửi phiếu nhận hàng để duyệt"}</button>${bu.length?`<button type="button" id="knBao">Chép tin báo thiếu ${bu.length} món (gửi Zalo)</button>`:""}${linkZalo(phieu.find(p=>p.id===nhanD.id)?.ncc)}<button type="button" id="knLai">Quay lại kiểm tiếp</button>`;
   if(bu.length)$("knBao").onclick=()=>chepTin(tinThieu(phieu.find(p=>p.id===nhanD.id),bu));
   $("nhOk").onclick=nhanGui;$("knLai").onclick=()=>knBuoc(1);knBuoc(2);veDoiChieu()}
 async function nhanGui(){const {dong,p_bo,ks,loi}=nhanGom();if(loi)return toast(loi);if(!dong.length)return toast("Chưa nhận mặt hàng nào.");

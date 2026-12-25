@@ -184,3 +184,9 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 
 ### Ô tích kiểm hàng
 - Chạy `supabase/022_don_tick.sql`. Đơn đặt hàng có ô tích từng món để soát hàng trước khi bấm Nhận hàng; chỉ đánh dấu, không cộng kho. Món đã tích được điền sẵn đủ số ở màn Nhận hàng; nhận xong thì xoá ô tích của đơn đó.
+
+### Sao lưu, đếm kho trên app, nhà cung cấp
+- Tài khoản → Sao lưu: tải toàn bộ dữ liệu ra Excel hoặc JSON (chủ, quản lý). App chưa có nút khôi phục.
+- Kho → Kiểm kê → "Đếm ngay trên app": số đang đếm lưu trên máy, gửi duyệt thì mới đổi kho.
+- Kho → Nhà cung cấp: chạy `supabase/024_ncc.sql`.
+- Email cuối ngày có mục nợ nhà cung cấp quá hạn / tới hạn: deploy lại hàm `thong-bao`.

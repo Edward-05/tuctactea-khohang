@@ -397,6 +397,43 @@ function bangHuyTra(dong: any[], H: Map<string, any>, phieu: any[]) {
 }
 
 /* ---------- Báo cáo cuối ngày ---------- */
+/* Nợ nhà cung cấp quá hạn / tới hạn trong 3 ngày. Cách tính giống app: tiền phiếu nhập - trả ngay, rồi trừ dần
+   hàng trả lại và các lần trả sau vào phiếu cũ nhất trước. */
+async function noTheoHan(ngay: string) {
+  const layHet = async (q: () => any) => {
+    const ra: any[] = [];
+    for (let i = 0; ; i += 1000) {
+      const d = (await q().range(i, i + 999).then(chk)) as any[];
+      ra.push(...d);
+      if (d.length < 1000) return ra;
+    }
+  };
+  const [ph, tc] = await Promise.all([
+    layHet(() => db.from("phieu").select("so,loai,ngay,gui_luc,ncc,tien,da_tra,han_tra").eq("trang_thai", "ok").in("loai", ["NH", "TR"]).gt("tien", 0).order("gui_luc")),
+    layHet(() => db.from("thu_chi").select("ncc,so_tien,trang_thai").eq("nhom", "tra_ncc").order("ngay")),
+  ]);
+  const M = new Map<string, { ten: string; tru: number; ds: any[] }>();
+  const lay = (n: unknown) => {
+    const k = String(n ?? "").trim().toLowerCase();
+    if (!M.has(k)) M.set(k, { ten: String(n ?? "").trim() || "(chưa ghi nhà cung cấp)", tru: 0, ds: [] });
+    return M.get(k)!;
+  };
+  for (const p of ph) p.loai === "NH" ? lay(p.ncc).ds.push(p) : (lay(p.ncc).tru += Number(p.tien));
+  for (const t of tc) if ((t.trang_thai || "ok") === "ok") lay(t.ncc).tru += Number(t.so_tien);
+  const han = new Date(Date.parse(ngay + "T00:00:00Z") + 3 * 864e5).toISOString().slice(0, 10);
+  const ra: { ncc: string; so: string; han: string; con: number; qua: boolean }[] = [];
+  for (const o of M.values()) {
+    o.ds.sort((a, b) => a.ngay.localeCompare(b.ngay) || String(a.gui_luc).localeCompare(String(b.gui_luc)));
+    for (const p of o.ds) {
+      const no = Math.max(0, Number(p.tien) - Number(p.da_tra || 0)), t = Math.min(no, o.tru);
+      o.tru -= t;
+      const con = no - t;
+      if (con > 0 && p.han_tra && p.han_tra <= han) ra.push({ ncc: o.ten, so: p.so, han: p.han_tra, con, qua: p.han_tra < ngay });
+    }
+  }
+  return ra.sort((a, b) => a.han.localeCompare(b.han));
+}
+
 async function baoCaoNgay() {
   const ngay = homNay();
   const { error: dup } = await db.from("bao_cao_da_gui").insert({ ngay });
@@ -410,6 +447,8 @@ async function baoCaoNgay() {
   ]);
   const ton = tk as any[], caT = thangCa as any[], phieu = phAll as any[];
   const ca = d.ca[0];
+  const no = await noTheoHan(ngay).catch((e) => { console.error(e); return null; });
+  const quaHan = (no ?? []).filter((r) => r.qua);
   const ct = tongCa(caT);
   const het = ton.filter((r) => r.trang_thai === "het"), sap = ton.filter((r) => r.trang_thai === "sap_het");
   const hhd = d.hd.filter((r) => r.trang_thai !== "con_han");
@@ -440,9 +479,12 @@ ${h3("4. Tiêu hủy và trả nhà cung cấp")}${bangHuyTra(d.dong, d.H, d.phi
 ${h3(`5. Tồn kho cần chú ý (${het.length} hết, ${sap.length} sắp hết)`)}${tonHtml}
 ${h3(`6. Hạn sử dụng (${hhd.length} lô cần xử lý)`)}${bangHanDung(d.hd)}
 ${h3(`7. Phiếu kho trong ngày (${phieu.length})`)}${phieu.length ? phHtml : `<p style="color:#5f6b7a">Không có phiếu nào.</p>`}
+${h3(`8. Nợ nhà cung cấp quá hạn hoặc tới hạn trong 3 ngày (${no ? no.length : "?"})`)}${!no ? `<p style="color:#d32f2f">Chưa tính được nợ, xem trong app: Thu chi, lời lỗ → Công nợ.</p>` : no.length
+  ? bang(["Nhà cung cấp", "Số phiếu", "Hạn trả", "Còn nợ", "Tình trạng"], no.slice(0, 40).map((r) => [esc(r.ncc), esc(r.so), vnNgay(r.han), tien(r.con), r.qua ? `<b style="color:#d32f2f">Quá hạn</b>` : `<b style="color:#b26a00">Sắp tới hạn</b>`]), [3])
+  : `<p style="color:#1e8e3e">Không có khoản nợ nào quá hạn hay sắp tới hạn.</p>`}
 ${mo("File Excel đính kèm: doanh thu tháng, kho trong ngày, tồn kho toàn bộ, hạn sử dụng, phiếu trong ngày (có công thức).")}`, "#doanh-thu");
   const ql = quanLy(d.nd);
-  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng${hhd.length ? " · " + hhd.length + " lô hết/sắp hết hạn" : ""}`, html,
+  const sent = await guiMail(ql.map((u) => u.email!), `Báo cáo cuối ngày ${vnNgay(ngay)}: ${ca ? tien(ca.tong) + " · " + so(ca.so_don) + " đơn" : "chưa chốt ca"} · ${het.length} hết hàng${hhd.length ? " · " + hhd.length + " lô hết/sắp hết hạn" : ""}${quaHan.length ? " · " + quaHan.length + " khoản nợ quá hạn" : ""}`, html,
     [{ filename: `TucTacTea_BaoCao_${ngay}.xlsx`, content: xlsx(wb) }]);
   const push = await guiPush(ql.map((u) => u.id), {
     title: `Báo cáo ${vnNgay(ngay)}`,
