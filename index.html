@@ -1916,7 +1916,11 @@ function kdDongHtml(i){const x=kdTinh(i.ma),dv=esc(i.dvt||""),o=(k,ten)=>`<label
     <details ${x.v.m!=null||x.v.h!=null?"open":""}><summary>Cho mượn, huỷ</summary><div class="kdi">${o("m",`Cho quán khác mượn (${dv})`)}${o("h",`Huỷ thêm (${dv})`)}</div></details>
     <div class="kdkq"></div></div>`}
 function kdKq(r){const x=kdTinh(r.dataset.ma),dv=x.i.dvt||"";r.classList.toggle("xong",x.co&&!x.sai);r.classList.toggle("loi",x.sai);
-  r.querySelector(".kdkq").innerHTML=x.sai?"Số không hợp lệ":x.co?`Tồn cuối <b>${fmtN(x.tong)} ${esc(dv)}</b>${x.dung==null?"":x.dung<0?` · <span class="lThieu">nhiều hơn số có ${fmtN(-x.dung)}, xem lại</span>`:` · Đã dùng <b>${fmtN(x.dung)}</b>`}`:x.muon||x.huy?'<span class="lThieu">Chưa ghi tồn cuối</span>':""}
+  r.querySelector(".kdkq").innerHTML=x.sai?"Số không hợp lệ":x.co?`Tồn cuối <b>${fmtN(x.tong)} ${esc(dv)}</b>${x.dung==null?"":x.dung<0?` · <span class="lThieu">nhiều hơn số có ${fmtN(-x.dung)}, xem lại</span>`:` · Đã dùng <b>${fmtN(x.dung)}</b>`}${kdSoMay(x)}`:x.muon||x.huy?'<span class="lThieu">Chưa ghi tồn cuối</span>':""}
+/* số máy chỉ hiện sau khi đã ghi đủ ô, để đếm tay độc lập rồi mới đối chiếu */
+function kdSoMay(x){if(x.g&&(x.v.n==null||x.v.l==null))return '<div class="meta">Ghi cả hai ô (không có thì ghi 0) để xem số máy.</div>';
+  const may=kd.may.get(x.i.ma);if(may==null)return '<div class="meta">Máy chưa có số để so.</div>';
+  return `<div>Máy ghi ${fmtN(may)} ${esc(x.i.dvt||"")} · ${lechTxt(lam3(x.tong-may),x.i.dvt)}</div>`}
 function kdDem(){let n=0,t=0;for(const r of $("kdDs").querySelectorAll(".kdr")){const x=r.classList.contains("xong");n+=x;t+=x||!r.hasAttribute("data-moi")}$("kdDem").textContent=`Đã đếm ${n}/${t}`}
 function kdLoc(f){const box=$("kdLoc");if(f!=null)for(const b of box.children)b.setAttribute("aria-pressed",b.dataset.f===f);
   const loc=box.querySelector("[aria-pressed=true]").dataset.f,q=boDau($("kdTim").value.trim()),nhom=$("kdNhom").value;
@@ -1925,7 +1929,8 @@ function kdLoc(f){const box=$("kdLoc");if(f!=null)for(const b of box.children)b.
   for(const h of $("kdDs").querySelectorAll("h3"))h.hidden=!$("kdDs").querySelector(`.kdr[data-nhom="${CSS.escape(h.dataset.nhom)}"]:not([hidden])`)}
 function kdToi(i){dongQuet();$("kdTim").value="";$("kdNhom").value="";kdLoc("");const r=$("kdDs").querySelector(`[data-ma="${CSS.escape(i.ma)}"]`);if(!r)return;r.hidden=false;
   r.scrollIntoView({block:"center"});r.querySelector("[data-o]").focus()}
-function kdVe(){const luu=kd?.luu||kdDoc(),ngay=$("kdNgay")?.value||$("kkNgay").value||today();kd={luu,ngay,so:kdSo(ngay)};
+async function kdVe(){const luu=kd?.luu||kdDoc(),ngay=$("kdNgay")?.value||$("kkNgay").value||today();kd={luu,ngay,so:kdSo(ngay),may:new Map()};
+  try{const may=await soMay(ngay);if(!kd||kd.ngay!==ngay)return;kd.may=may}catch(e){toast("Chưa lấy được số trong kho: "+errMsg(e))}
   const thuTu=Object.keys(GROUPS),vt=n=>{const k=thuTu.indexOf(n);return k<0?99:k},ds=[...items.values()].sort((a,b)=>vt(a.nhom)-vt(b.nhom)||a.ten.localeCompare(b.ten,"vi")),nhoms=[...new Set(ds.map(i=>i.nhom||""))];
   $("pKk").classList.add("dangdem");
   $("kkMan").innerHTML=`<div class="kkm kd"><div class="knbar"><b id="kdDem"></b><button type="button" class="pri scanbtn" id="kdQuet">Quét mã vạch</button></div>
