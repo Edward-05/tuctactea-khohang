@@ -2770,7 +2770,7 @@ function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.fil
       <td class="n" data-l="Đặt">${fmtN(l.sl)} ${esc(l.dvt)}</td><td class="n" data-l="Đã nhận">${l.da?fmtN(l.da):"–"}</td><td class="n ${l.bo?"":l.con?(l.da?"thieu":""):"du"}" data-l="Còn thiếu">${l.bo?`<span class="st st-tuchoi">Không giao ${fmtN(l.thieu)}</span>${isAdmin()&&!o.kin?`<button type="button" class="mini" data-mmo="${esc(p.id)}" data-k="${l.k}">Mở lại</button>`:""}`:l.con?fmtN(l.con)+(o.mo&&coQ("duyet")?`<button type="button" class="mini" data-mbo="${esc(p.id)}" data-k="${l.k}">Không giao nữa</button>`:""):"Đủ"}</td>${G?`<td class="n" data-l="Giá đặt">${l.don_gia?fmtN(l.don_gia):"–"}</td><td class="n" data-l="Thành tiền">${l.don_gia?fmtN(Math.round(l.don_gia*l.sl)):"–"}</td>`:""}</tr>`}).join("")}</tbody></table>
     ${o.mo?`<div class="tickbar"><span data-dem="${esc(p.id)}">${demTick(o)}</span><button type="button" data-chua="${esc(p.id)}">${chiChua.has(p.id)?"Xem tất cả món":"Chỉ xem món chưa tích"}</button></div>`:""}
     <div class="ft">${p.tien?`<span>Tổng đơn <b>${fmtM(p.tien)}</b></span>`:""}${o.lan.length?`<span class="meta">Đã nhận ${o.lan.length} lần: ${o.lan.map(x=>vnDate(x.ngay)).join(", ")}${cd?` (${cd} lần chờ duyệt)`:""}</span>`:""}${o.kin?`<span class="meta">${esc(o.kin.ly_do||"Đã đóng")}</span>`:""}${p.ghi_chu?`<span class="meta">${esc(p.ghi_chu)}</span>`:""}
-      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Huỷ / đóng đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}${(o.mo||o.tt==="cho")&&duocSua(p)?`<button type="button" data-dsua="${esc(p.id)}">Sửa đơn</button>`:""}<button type="button" data-dls="${esc(p.id)}" aria-expanded="${lsMo.has(p.id)}">${lsMo.has(p.id)?"Ẩn lịch sử":"Lịch sử đơn"}</button></span></div>${lsMo.has(p.id)?`<div class="lsd">${lsHtml(suKien(p))}</div>`:""}</div>`}).join("")
+      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Huỷ / đóng đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}${(o.mo||o.tt==="cho")&&duocSua(p)?`<button type="button" data-dsua="${esc(p.id)}">Sửa đơn</button>`:""}<button type="button" data-dls="${esc(p.id)}" aria-expanded="${lsMo.has(p.id)}">${lsMo.has(p.id)?"Ẩn lịch sử":"Lịch sử đơn"}</button>${canDuyet()?`<button type="button" data-dvt="${esc(p.id)}">Xuất mẫu 02-VT</button>`:""}</span></div>${lsMo.has(p.id)?`<div class="lsd">${lsHtml(suKien(p))}</div>`:""}</div>`}).join("")
     :`<p class="empty">${loc?"Chưa có đơn đặt hàng nào.":"Không có đơn nào đang chờ giao."}</p>`}
 $("donLoc").onchange=renderDon;
 $("donMoi").onclick=()=>{loai="DH";renderLoai();location.hash="gui"};
@@ -2783,7 +2783,42 @@ $("donDs").addEventListener("change",async e=>{const c=e.target.closest("input[d
   const ve=v=>{v?donTick.set(key,{don_id:id,k,nguoi:me}):donTick.delete(key);c.checked=v;c.closest("tr").classList.toggle("daco",v);const p=phieu.find(x=>x.id===id),d=document.querySelector(`[data-dem="${id}"]`);if(p&&d)d.innerHTML=demTick(donInfo(p))};
   ve(on);const {error}=on?await sb.from("don_tick").insert({don_id:id,k}):await sb.from("don_tick").delete().eq("don_id",id).eq("k",k);
   if(error&&!/duplicate/i.test(error.message)){ve(!on);toast("Chưa lưu được ô tích: "+errMsg(error))}});
-$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}if(b.dataset.dls){const i=b.dataset.dls;lsMo.has(i)?lsMo.delete(i):lsMo.add(i);return renderDon()}if(b.dataset.dsua)return moSua(phieu.find(x=>x.id===b.dataset.dsua));const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
+/* ---------- xuất đơn theo mẫu 02-VT của nhà cung cấp: cột A–M đúng vị trí để đặt cạnh nhau so, N–R là số của quán ---------- */
+function napXlsxKieu(){return window.XLSX_KIEU?Promise.resolve():new Promise((ok,loi)=>{const goc=window.XLSX,t=document.createElement("script");t.src="vendor/xlsx-style.min.js";
+  t.onload=()=>{window.XLSX_KIEU=window.XLSX;window.XLSX=goc;ok()};t.onerror=()=>{t.remove();loi(new Error("Không tải được thư viện Excel, thử lại"))};document.head.append(t)})}
+async function xuatVT(p){if(!p)return;try{await napXlsxKieu()}catch(e){return toast(e.message)}
+  const X=window.XLSX_KIEU,o=donInfo(p),ton_=new Map(ton.map(r=>[r.ma,r])),dem=new Map();
+  for(const k of phieu.filter(x=>x.loai==="KK"&&x.trang_thai==="ok").sort((a,b)=>b.ngay.localeCompare(a.ngay)||String(b.gui_luc).localeCompare(String(a.gui_luc))))for(const l of k.dong||[])if(!dem.has(l.ma))dem.set(l.ma,Number(l.sl));
+  const [y,m,d]=p.ngay.split("-"),n=o.dong.length,R0=15,cuoi=R0+n-1,aoa=[],dat=(o_,v)=>{const c=X.utils.decode_cell(o_);(aoa[c.r]||(aoa[c.r]=[]))[c.c]=v};
+  dat("A1",p.ncc||"");dat("F1","Mẫu số: 02 - VT");dat("A2","Bản đối chiếu xuất từ app Kho Túc Tắc Tea, không phải chứng từ của nhà cung cấp.");
+  dat("C4","PHIẾU XUẤT KHO – BẢN ĐỐI CHIẾU");dat("C5",`Ngày ${d} tháng ${m} năm ${y}`);dat("C6","Số trên app: "+p.so);
+  dat("A9","- Đơn vị nhận: Túc Tắc Tea, Chi nhánh 61 Gò Dầu");dat("A10","- Ghi chú đơn: "+(p.ghi_chu||""));dat("A11","Thuế suất VAT (sửa được):");dat("D11",{t:"n",v:.08,z:"0%"});
+  [["A12","STT"],["B12","Tên, nhãn hiệu, quy cách, phẩm chất vật tư, dụng cụ sản phẩm, hàng hóa"],["E12","Mã số"],["G12","Đơn vị tính"],["H12","Số lượng"],["H13","Yêu cầu"],["J13","Đơn giá"],["K13","Thành tiền"],["L13","VAT"],["M13","Tổng"],
+   ["N12","Đối chiếu tại quán"],["N13","Thực nhận"],["O13","Còn thiếu"],["P13","Tiền thực nhận"],["Q13","Đếm kho gần nhất"],["R13","Tồn kho hiện tại"],
+   ["A14","A"],["B14","B"],["E14","C"],["G14","D"],["H14","1"],["J14","2"],["K14",3],["L14",4],["M14",5],["N14",6],["O14",7],["P14",8],["Q14",9],["R14",10]].forEach(x=>dat(x[0],x[1]));
+  /* giá trên app lưu 4 số lẻ: lệch dưới 0,25đ so với số tròn thì lấy số tròn */
+  const tron=x=>Math.abs(x-Math.round(x))<=.25?Math.round(x):Math.round(x*1000)/1000;
+  let tong=0,tongNhan=0;
+  o.dong.forEach((l,k)=>{const r=R0+k,sl=Number(l.sl||0),g=Number(l.don_gia||0),t=tron(sl*g),tn=tron(l.da*g),j=sl?t/sl/1.08:0,kk=tron(sl*j),it=items.get(l.ma),tk=ton_.get(l.ma);tong+=t;tongNhan+=tn;
+    dat("A"+r,k+1);dat("B"+r,it?.ten||l.ten);dat("E"+r,l.ma||"");dat("G"+r,l.dvt||"");dat("H"+r,sl);
+    dat("J"+r,{t:"n",f:`IF(H${r}=0,0,M${r}/H${r}/(1+$D$11))`,v:j});
+    dat("K"+r,{t:"n",f:`H${r}*J${r}`,v:kk});
+    dat("L"+r,{t:"n",f:`M${r}-K${r}`,v:t-kk});dat("M"+r,t);
+    dat("N"+r,l.da);dat("O"+r,{t:"n",f:`H${r}-N${r}`,v:l.thieu});dat("P"+r,tn);dat("Q"+r,dem.has(l.ma)?dem.get(l.ma):"");dat("R"+r,tk&&tk.trang_thai!=="chua"?Number(tk.ton):"")});
+  const C=cuoi+1;dat("B"+C,"Cộng");dat("M"+C,{t:"n",f:`SUM(M${R0}:M${cuoi})`,v:tong});dat("P"+C,{t:"n",f:`SUM(P${R0}:P${cuoi})`,v:tongNhan});
+  dat("A"+(C+2),"- Số chứng từ gốc kèm theo:");[["A","Người lập biểu"],["C","Người nhận hàng"],["D","Thủ kho"],["F","Kế toán trưởng"],["I","Giám đốc"]].forEach(([c,t])=>{dat(c+(C+4),t);dat(c+(C+5),"(Ký, họ tên)")});
+  const ws=X.utils.aoa_to_sheet(Array.from(aoa,r=>r||[])),gop=a=>X.utils.decode_range(a);
+  ws["!merges"]=["F1:J1","C4:J4","C5:H5","B12:D13","E12:F13","G12:G13","A12:A13","H12:M12","H13:I13","N12:R12","B14:D14","E14:F14","H14:I14"].map(gop);
+  for(let r=R0;r<=C;r++)ws["!merges"].push(gop(`B${r}:D${r}`),gop(`E${r}:F${r}`),gop(`H${r}:I${r}`));
+  ws["!cols"]=[6,12,20,9,12,12,8,7,6,11,14,12,14,11,10,14,11,11].map(w=>({wch:w}));ws["!rows"]=[];
+  const vien={style:"thin",color:{rgb:"000000"}},o_=(c,r)=>{const a=X.utils.encode_cell({c,r:r-1});return ws[a]||(ws[a]={t:"s",v:""})};
+  for(let r=1;r<=C+5;r++)for(let c=0;c<18;c++){const bang=r>=12&&r<=C,x=bang?o_(c,r):ws[X.utils.encode_cell({c,r:r-1})];if(!x)continue;
+    x.s={font:{name:"Times New Roman",sz:r===4?15:11,bold:r===1&&c===0||r===4||bang&&(r<=13||r===C)},alignment:{vertical:"center",wrapText:bang,horizontal:r>=4&&r<=6&&c===2||bang&&(r<=14||c===0)?"center":undefined}};
+    if(bang){x.s.border={top:vien,bottom:vien,left:vien,right:vien};if(r>=R0&&c>=7&&x.t==="n")x.z=c===9?"#,##0.##":"#,##0.###"}}
+  for(let r=R0;r<=cuoi;r++){const dai=String(ws["B"+r]?.v||"").length;if(dai>42)ws["!rows"][r-1]={hpt:30}}
+  ws["!pageSetup"]={orientation:"landscape"};
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"02 VT Phieu xuat kho");const ten=`02_VT_${p.so}.xlsx`;X.writeFile(wb,ten);ghiTT("xuat_excel",ten)}
+$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}if(b.dataset.dls){const i=b.dataset.dls;lsMo.has(i)?lsMo.delete(i):lsMo.add(i);return renderDon()}if(b.dataset.dvt)return xuatVT(phieu.find(x=>x.id===b.dataset.dvt));if(b.dataset.dsua)return moSua(phieu.find(x=>x.id===b.dataset.dsua));const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
   if(D.mbo||D.mmo){const k=+D.k,khoa=p.id+"|"+k;
     if(D.mbo&&hoiDong!==khoa){hoiDong=khoa;b.textContent="Bấm lần nữa";setTimeout(()=>{if(hoiDong===khoa){hoiDong="";renderDon()}},4000);return}hoiDong="";
     const {error}=D.mbo?await sb.from("don_bo").upsert({don_id:p.id,k,nhap_id:null,nguoi:me}):await sb.from("don_bo").delete().eq("don_id",p.id).eq("k",k);

@@ -209,3 +209,4 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Menu "Kiểm cuối ngày" (hoặc Kho → Kiểm kê): tồn đầu lấy từ lần đếm trước, ghi hàng nguyên + hàng lẻ, cho mượn, huỷ; app tính số đã dùng và gửi thành phiếu kiểm kê.
 - Đếm lại: người duyệt bấm "Trả lại để đếm lại món lệch" trên phiếu kiểm chờ duyệt, tích món; nhân viên chỉ đếm lại các món đó, phiếu mới giữ nguyên số các món còn lại (không cần chạy thêm SQL).
 - `hang.quy_cach`: 1 hàng nguyên bằng bao nhiêu đơn vị (chủ/quản lý sửa ngay trên bảng; chưa ghi thì đoán theo tên hàng).
+- Kho → Đơn đặt hàng → "Xuất mẫu 02-VT": xuất đơn theo đúng cột phiếu xuất kho của nhà cung cấp (A–M), thêm cột thực nhận, còn thiếu, đếm kho gần nhất, tồn hiện tại. Chỉ người duyệt thấy nút. Định dạng ô dùng vendor/xlsx-style.min.js (xlsx-js-style, Apache-2.0), chỉ tải khi bấm.
