@@ -410,7 +410,7 @@ label.q>input[type=checkbox]{min-height:0;flex:0 0 auto}
 @media(max-width:760px){.thang{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .lines.dh .line{grid-template-columns:minmax(0,3fr) minmax(0,1fr) 50px 170px minmax(0,2fr) 42px}.lines.dh .line .gia{display:flex;align-items:center;gap:6px}
-.don .hd .st{margin-left:2px}.don td .meta{display:block}.don .ft{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}.don .ft .sp{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.datg .hd .meta b,.nhan .hd .meta b{font-size:inherit;color:var(--ink)}.don .hd .st{margin-left:2px}.don td .meta{display:block}.don .ft{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}.don .ft .sp{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
 .don td.thieu{color:var(--wait);font-weight:700}.don td.du{color:var(--ok);font-weight:700}
 .don .mini{display:inline-block;margin:0 0 0 8px;padding:2px 8px;min-height:0;font-size:12px;font-weight:600}
 @media(max-width:760px){
@@ -1396,6 +1396,9 @@ const pad=n=>String(n).padStart(2,"0");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const vnDate=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"";
 const vnTime=s=>s?new Date(s).toLocaleString("vi-VN"):"";
+/* ngày phiếu được đưa lên app (giờ máy), khác với ngày ghi trên phiếu giấy / file */
+const ngayApp=p=>{const d=new Date(p.gui_luc);return isNaN(d)?p.ngay:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const haiNgay=p=>`nhập lên app <b>${vnDate(ngayApp(p))}</b> <small>· ngày trên phiếu ${vnDate(p.ngay)}</small>`;
 const num=v=>{const n=Number(String(v??"").replace(/\./g,"").replace(",",".").replace(/[^\d.-]/g,""));return isFinite(n)?n:0};
 const money=n=>n?Number(n).toLocaleString("vi-VN")+"\u00a0₫":"";
 const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",4000)};
@@ -1646,7 +1649,7 @@ function linesHtml(p){if(p.loai==="HD")return `<div style="padding-top:6px">Mã 
     (p.loai==="NH"&&(p.da_tra||p.han_tra)?`<div class="meta" style="padding-top:4px">Đã trả ngay ${fmtM(p.da_tra||0)}${p.han_tra?` · hạn trả phần còn lại ${vnDate(p.han_tra)}`:""}</div>`:"")}
 function card(p,mode){const s=p.trang_thai,k=LOAI[p.loai]?p.loai:"KH";
   return `<article class="card c-${k}"><div class="hd"><span class="k">${esc(LOAI[p.loai]||p.loai)}</span><b>${esc(p.so)}</b><span class="st st-${esc(s)}">${ST[s]||esc(s)}</span>
-  <span class="meta">Ngày ${vnDate(p.ngay)} · ${esc(nm(p.nguoi_gui))} gửi lúc ${esc(vnTime(p.gui_luc))}${p.ncc?" · NCC: "+esc(p.ncc):""}${(p.loai==="NH"||p.loai==="DH")&&p.tien?" · "+esc(money(p.tien)):""}${p.don_id?" · theo đơn "+esc(phieu.find(x=>x.id===p.don_id)?.so||"đặt hàng"):""}</span></div>
+  <span class="meta">${esc(nm(p.nguoi_gui))} nhập lên app <b>${esc(vnTime(p.gui_luc))}</b> <small>· ngày trên phiếu ${vnDate(p.ngay)}</small>${p.ncc?" · NCC: "+esc(p.ncc):""}${(p.loai==="NH"||p.loai==="DH")&&p.tien?" · "+esc(money(p.tien)):""}${p.don_id?" · theo đơn "+esc(phieu.find(x=>x.id===p.don_id)?.so||"đặt hàng"):""}</span></div>
   <div class="bd">${linesHtml(p)}${p.ghi_chu?`<div class="meta" style="margin-top:6px"><b>Ghi chú:</b> ${esc(p.ghi_chu)}</div>`:""}
   ${s!=="cho"?`<div class="meta" style="margin-top:6px"><b>${s==="ok"?"Duyệt":"Từ chối"}:</b> ${esc(nm(p.nguoi_duyet))} lúc ${esc(vnTime(p.duyet_luc))}${p.ghi_chu_duyet?" · "+esc(p.ghi_chu_duyet):""}</div>`:""}
   ${mode==="admin"&&s==="cho"&&(p.nguoi_gui!==me||role==="chu")?`<div class="dec" data-id="${esc(p.id)}"><input placeholder="Ghi chú duyệt / lý do từ chối" aria-label="Ghi chú duyệt"><button class="ok" data-a="ok">Duyệt</button><button class="no" data-a="tuchoi">Từ chối</button></div>`:""}
@@ -2375,7 +2378,7 @@ function renderNhap(){if(!role||role==="moi")return;const all=phieuNhap(),nam0=S
   kpi("nhKpi",[[fmtM(tTong),"Tiền nhập "+ky,"money"],[sel.length,"Số lần nhập"],[hangSet.size,"Số mặt hàng"],[new Set(sel.map(p=>p.ncc).filter(Boolean)).size,"Nhà cung cấp"]]);
   $("nhTitle").innerHTML=`Từng lần nhập, ${ky}`+(nhThangSel?` <button type="button" class="link" id="nhCaNam">xem cả năm</button>`:"");
   const ds=sel.filter(p=>!q||(p.so+" "+(p.ncc||"")+" "+(p.dong||[]).map(l=>l.ten+" "+l.ma).join(" ")).toLowerCase().includes(q)).sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.gui_luc.localeCompare(a.gui_luc));
-  $("nhDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const d=p.dong||[];return `<tr><td>${thu(p.ngay)} ${vnDate(p.ngay)}</td><td>${esc(p.so)}</td><td>${esc(p.ncc||"")}</td><td>${d.slice(0,5).map(l=>`${esc(l.ten)} <b>${fmtN(l.sl)}</b> ${esc(l.dvt||"")}`).join(", ")}${d.length>5?` <span class="meta">và ${d.length-5} món khác</span>`:""}</td><td class="n">${p.tien?Number(p.tien).toLocaleString("vi-VN"):""}</td><td>${esc(nm(p.nguoi_gui))}</td></tr>`}).join("")
+  $("nhDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const d=p.dong||[];return `<tr><td>${thu(p.ngay)} ${vnDate(p.ngay)}${ngayApp(p)!==p.ngay?` <small class="meta">lên app ${vnDate(ngayApp(p))}</small>`:""}</td><td>${esc(p.so)}</td><td>${esc(p.ncc||"")}</td><td>${d.slice(0,5).map(l=>`${esc(l.ten)} <b>${fmtN(l.sl)}</b> ${esc(l.dvt||"")}`).join(", ")}${d.length>5?` <span class="meta">và ${d.length-5} món khác</span>`:""}</td><td class="n">${p.tien?Number(p.tien).toLocaleString("vi-VN"):""}</td><td>${esc(nm(p.nguoi_gui))}</td></tr>`}).join("")
     :`<tr><td colspan="6" class="empty">${all.length?"Không có lần nhập nào trong thời gian này.":"Chưa có phiếu Nhập hàng nào được duyệt."}</td></tr>`;
   const H=new Map();for(const p of ds)for(const l of p.dong||[]){const o=H.get(l.ma)||{l,sl:0,n:0,cuoi:""};o.sl+=Number(l.sl||0);o.n++;if(p.ngay>o.cuoi)o.cuoi=p.ngay;H.set(l.ma,o)}
   $("nhHang").tBodies[0].innerHTML=H.size?[...H.values()].sort((a,b)=>(a.l.nhom||"").localeCompare(b.l.nhom||"")||a.l.ten.localeCompare(b.l.ten)).map(o=>`<tr><td>${tag(o.l.nhom)}</td><td>${esc(o.l.ten)}</td><td class="n"><b>${fmtN(o.sl)}</b></td><td>${esc(o.l.dvt||"")}</td><td class="n">${o.n}</td><td>${vnDate(o.cuoi)}</td></tr>`).join("")
@@ -2661,7 +2664,7 @@ const lsMo=new Set();
 const slg=(v,d)=>`${fmtN(v)} ${esc(d||"")}`;
 const dsGon=ds=>!ds.length?"":ds.length>5?`<details><summary>Xem ${ds.length} món</summary><ul>${ds.join("")}</ul></details>`:`<ul>${ds.join("")}</ul>`;
 function suKien(p){const sk=donSk.filter(x=>x.don_id===p.id),sua=sk.filter(x=>x.loai==="sua"),them=sua.reduce((a,x)=>a+(x.chi_tiet?.them?.length||0),0),goc=sua.length?sua[0].chi_tiet?.tien_cu:p.tien;
-  const ds=[{luc:p.gui_luc,ai:p.nguoi_gui,tit:"Đặt hàng",gc:`${(p.dong||[]).length-them} món${goc?" · "+fmtM(goc):""}`}];
+  const ds=[{luc:p.gui_luc,ai:p.nguoi_gui,tit:"Đặt hàng (nhập lên app)",gc:`${(p.dong||[]).length-them} món${goc?" · "+fmtM(goc):""} · ngày trên phiếu ${vnDate(p.ngay)}`}];
   if(p.duyet_luc&&p.trang_thai!=="cho"&&p.nguoi_duyet!==p.nguoi_gui)ds.push({luc:p.duyet_luc,ai:p.nguoi_duyet,tit:p.trang_thai==="ok"?"Duyệt đơn":"Từ chối đơn",gc:p.ghi_chu_duyet||""});
   for(const x of sk){const c=x.chi_tiet||{};
     if(x.loai==="sua")ds.push({luc:x.luc,ai:x.nguoi,tit:"Sửa đơn",gc:`Lý do: ${x.ly_do||""}${c.tien_cu!==c.tien_moi?` · Tổng ${fmtM(c.tien_cu||0)} → ${fmtM(c.tien_moi||0)}`:""}`,
@@ -2676,13 +2679,13 @@ const gioNgay=t=>{const d=new Date(t);return isNaN(d)?"":`${pad(d.getDate())}/${
 const lsHtml=(ds,coDon)=>`<ol>${ds.map(x=>`<li><span class="meta">${gioNgay(x.luc)}</span><b>${x.tit}</b> <span class="meta">${esc(nm(x.ai))}</span>${coDon?`<div class="meta">${esc(x.p.so)} · ${esc(x.p.ncc||"chưa ghi nhà cung cấp")}</div>`:""}${x.gc?`<div>${esc(x.gc)}</div>`:""}${dsGon(x.ct||[])}</li>`).join("")}</ol>`;
 const duocSua=p=>role==="chu"||(isAdmin()||role==="truong_ca")&&coQ("duyet")&&p.nguoi_gui!==me||p.trang_thai==="cho"&&p.nguoi_gui===me;
 
-function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.filter(o=>o.mo),loc=$("donLoc").value,ds=all.filter(o=>loc||o.mo||o.tt==="cho").sort((a,b)=>b.mo-a.mo||(a.mo?a.p.ngay.localeCompare(b.p.ngay):b.p.ngay.localeCompare(a.p.ngay)));
+function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.filter(o=>o.mo),loc=$("donLoc").value,ds=all.filter(o=>loc||o.mo||o.tt==="cho").sort((a,b)=>b.mo-a.mo||(a.mo?a.p.gui_luc.localeCompare(b.p.gui_luc):b.p.gui_luc.localeCompare(a.p.gui_luc)));
   $("nDon").hidden=!mo.length;$("nDon").textContent=mo.length;$("donMoi").hidden=$("donFile").hidden=!coQ("DH");
   const tien=mo.reduce((a,o)=>a+o.dong.reduce((x,l)=>x+l.con*(l.don_gia||0),0),0);$("donMeta").textContent=mo.length?`${mo.length} đơn chờ giao`+(tien?`, hàng chưa giao trị giá ${fmtM(Math.round(tien))}`:""):"";
   if(loc==="ls"){const sk=all.flatMap(o=>suKien(o.p)).sort((a,b)=>String(b.luc).localeCompare(String(a.luc))).slice(0,300);
     $("donDs").innerHTML=sk.length?`<div class="datg don"><div class="lsd" style="border-top:0">${lsHtml(sk,true)}</div></div>`:'<p class="empty">Chưa có đơn đặt hàng nào.</p>';return}
-  $("donDs").innerHTML=ds.length?ds.map(o=>{const {p}=o,[c,t]=DON_TT[o.tt],n=Math.round((new Date(today())-new Date(p.ngay))/864e5),G=o.dong.some(l=>l.don_gia),cd=o.lan.filter(x=>x.trang_thai==="cho").length;
-    return `<div class="datg don"><div class="hd"><b>${esc(p.ncc||"Chưa ghi nhà cung cấp")}</b><span class="st ${c}">${t}</span><span class="meta">${esc(p.so)} · đặt ngày ${vnDate(p.ngay)}${o.mo&&n>0?`, đã ${n} ngày`:""} · ${esc(nm(p.nguoi_gui))}</span></div>
+  $("donDs").innerHTML=ds.length?ds.map(o=>{const {p}=o,[c,t]=DON_TT[o.tt],n=Math.round((new Date(today())-new Date(ngayApp(p)))/864e5),G=o.dong.some(l=>l.don_gia),cd=o.lan.filter(x=>x.trang_thai==="cho").length;
+    return `<div class="datg don"><div class="hd"><b>${esc(p.ncc||"Chưa ghi nhà cung cấp")}</b><span class="st ${c}">${t}</span><span class="meta">${esc(p.so)} · ${haiNgay(p)}${o.mo&&n>0?` · đã chờ ${n} ngày`:""} · ${esc(nm(p.nguoi_gui))}</span></div>
     <table><thead><tr><th>Hàng</th><th class="n">Đặt</th><th class="n">Đã nhận</th><th class="n">Còn thiếu</th>${G?'<th class="n">Giá đặt</th><th class="n">Thành tiền</th>':""}</tr></thead><tbody>${o.dong.map(l=>{const tk=o.mo&&l.con>0,co=tk&&coTick(p.id,l.k),ten=`${tag(l.nhom)} ${esc(l.ten)}${l.ghi_chu?`<span class="meta">${esc(l.ghi_chu)}</span>`:""}`;return `<tr class="${co?"daco":""}"${chiChua.has(p.id)&&(co||!tk)?" hidden":""}><td>${tk?`<label class="tick"><input type="checkbox" data-tick="${esc(p.id)}" data-k="${l.k}" ${co?"checked":""} ${quyenTick()?"":"disabled"} aria-label="Đã có ${esc(l.ten)}"><span>${ten}</span></label>`:ten}</td>
       <td class="n" data-l="Đặt">${fmtN(l.sl)} ${esc(l.dvt)}</td><td class="n" data-l="Đã nhận">${l.da?fmtN(l.da):"–"}</td><td class="n ${l.bo?"":l.con?(l.da?"thieu":""):"du"}" data-l="Còn thiếu">${l.bo?`<span class="st st-tuchoi">Không giao ${fmtN(l.thieu)}</span>${isAdmin()&&!o.kin?`<button type="button" class="mini" data-mmo="${esc(p.id)}" data-k="${l.k}">Mở lại</button>`:""}`:l.con?fmtN(l.con)+(o.mo&&coQ("duyet")?`<button type="button" class="mini" data-mbo="${esc(p.id)}" data-k="${l.k}">Không giao nữa</button>`:""):"Đủ"}</td>${G?`<td class="n" data-l="Giá đặt">${l.don_gia?fmtN(l.don_gia):"–"}</td><td class="n" data-l="Thành tiền">${l.don_gia?fmtN(Math.round(l.don_gia*l.sl)):"–"}</td>`:""}</tr>`}).join("")}</tbody></table>
     ${o.mo?`<div class="tickbar"><span data-dem="${esc(p.id)}">${demTick(o)}</span><button type="button" data-chua="${esc(p.id)}">${chiChua.has(p.id)?"Xem tất cả món":"Chỉ xem món chưa tích"}</button></div>`:""}
@@ -2713,7 +2716,7 @@ $("donDs").addEventListener("click",async e=>{const b=e.target.closest("button")
   if(error)return toast(errMsg(error));toast("Đã mở lại đơn "+p.so);loadPhieu()});
 
 /* ---------- sửa đơn, huỷ đơn: mỗi việc một màn hình ---------- */
-function moBox(tit,p,than,nut){$("suaBox").innerHTML=`<div class="nhan"><div class="hd"><b>${tit}: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, đặt ngày ${vnDate(p.ngay)}</span></div><div class="bd">${than}
+function moBox(tit,p,than,nut){$("suaBox").innerHTML=`<div class="nhan"><div class="hd"><b>${tit}: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, ${haiNgay(p)}</span></div><div class="bd">${than}
   <div class="row"><button type="button" class="pri" id="sdLuu">${nut}</button><button type="button" id="sdThoi">Thôi</button></div></div></div>`;
   $("pDon").classList.add("dangnhan");$("sdThoi").onclick=dongSua;$("suaBox").scrollIntoView({block:"start"})}
 function dongSua(){$("suaBox").innerHTML="";$("pDon").classList.remove("dangnhan")}
@@ -2742,7 +2745,7 @@ function moSua(p){const o=donInfo(p),truoc=p.dong;
 
 let nhanD=null;
 function moNhan(p){const o=donInfo(p);if(!o.mo)return toast("Đơn này không còn chờ giao");nhanD={id:p.id,lan:o.lan.length};
-  $("nhanBox").innerHTML=`<div class="nhan"><div class="hd"><b>Nhận hàng: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, đặt ngày ${vnDate(p.ngay)}</span></div><div class="bd">
+  $("nhanBox").innerHTML=`<div class="nhan"><div class="hd"><b>Nhận hàng: ${esc(p.ncc||"chưa ghi nhà cung cấp")}</b> <span class="meta">${esc(p.so)}, ${haiNgay(p)}</span></div><div class="bd">
     <p class="knbuoc" id="knBuoc"></p><div id="knB1">
     <p class="help">Quét mã vạch (hoặc bấm vào tên món), ghi số thực nhận, HSD, NSX rồi bấm <b>Đã kiểm</b>. Kiểm xong bấm <b>Xem đối chiếu</b>. <b>Chưa cộng vào kho</b> ở bước này.</p>
     <div class="knbar"><b id="knDem"></b><button type="button" id="knQuet" class="pri scanbtn">Quét mã vạch</button></div>
@@ -3235,7 +3238,7 @@ $("pushOff").onclick=async()=>{const sub=await swReg?.pushManager.getSubscriptio
 
 /* ---------- Excel ---------- */
 $("xls").onclick=()=>{const rows=histRows();if(!rows.length)return toast("Không có dữ liệu để xuất");if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
-  const head=["Ngày","Tháng","Số phiếu","Loại","Người gửi","Gửi lúc","Nhóm","Mã hàng","Tên hàng / Đơn","Số lượng","ĐVT","Mã đơn POS","NCC","Tiền (₫)","Trạng thái","Người duyệt","Duyệt lúc","Ghi chú"];
+  const head=["Ngày trên phiếu","Tháng","Số phiếu","Loại","Người gửi","Nhập lên app lúc","Nhóm","Mã hàng","Tên hàng / Đơn","Số lượng","ĐVT","Mã đơn POS","NCC","Tiền (₫)","Trạng thái","Người duyệt","Duyệt lúc","Ghi chú"];
   const data=rows.map(r=>[r.ngay?new Date(r.ngay+"T00:00:00"):"",(r.ngay||"").slice(5,7)+"/"+(r.ngay||"").slice(0,4),r.so,r.loai,r.nguoi,r.guiLuc,r.nhom?r.nhom+" - "+(GROUPS[r.nhom]||""):"",r.ma,r.ten,r.sl===""?"":Number(r.sl),r.dvt,r.maDon,r.ncc,r.tien,r.trangThai,r.duyet,r.duyetLuc,r.ghiChu]);
   const ws=XLSX.utils.aoa_to_sheet([head,...data],{cellDates:true,dateNF:"dd/mm/yyyy"});
   ws["!cols"]=[12,9,16,18,16,18,22,10,30,9,7,12,14,12,11,16,18,40].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:R"+(data.length+1)};
