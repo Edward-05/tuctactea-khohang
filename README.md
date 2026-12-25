@@ -195,5 +195,6 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 - Chốt ca có đếm tiền trong két (chạy `supabase/025_tien_mat.sql`).
 - Mỗi ngày 2 ca (chạy `supabase/026_hai_ca.sql`): mỗi ca lưu ở `chot_ca_ca`, hệ thống tự cộng vào `chot_ca`. Số ly nhập một lần ở ca 2.
 - Menu có 2 giá: tại quán (`gia`) và AppFood (`gia_app`, chạy `supabase/027_gia_app.sql`). Lời lỗ và món bán chạy tính theo giá tại quán.
+- Bao bì mỗi ly (`supabase/028_bao_bi.sql`): món có cỡ M/L/XL; bảng `bao_bi` ghi ly, nắp/màng, tem, ống hút, muỗng, túi cho từng cỡ. Được cộng vào giá vốn và trừ kho theo số ly bán, riêng với công thức. Sửa ở Menu → Bao bì mỗi ly.
 - Lời ước tính trừ phí sàn = khách trả − thực nhận trong báo cáo sàn; chốt ca cần ghi tiền khách trả.
 - Doanh thu: bảng cả năm, món bán chạy. Kho: giá trị tồn, còn đủ dùng mấy ngày (trung bình tối đa 14 ngày). Thu chi: tab Hao hụt.
