@@ -207,4 +207,5 @@ Chạy `supabase/010_phan_quyen.sql` trong SQL Editor, rồi deploy Edge Functio
 ### 030_quy_cach.sql: kiểm kê cuối ngày
 
 - Menu "Kiểm cuối ngày" (hoặc Kho → Kiểm kê): tồn đầu lấy từ lần đếm trước, ghi hàng nguyên + hàng lẻ, cho mượn, huỷ; app tính số đã dùng và gửi thành phiếu kiểm kê.
+- Đếm lại: người duyệt bấm "Trả lại để đếm lại món lệch" trên phiếu kiểm chờ duyệt, tích món; nhân viên chỉ đếm lại các món đó, phiếu mới giữ nguyên số các món còn lại (không cần chạy thêm SQL).
 - `hang.quy_cach`: 1 hàng nguyên bằng bao nhiêu đơn vị (chủ/quản lý sửa ngay trên bảng; chưa ghi thì đoán theo tên hàng).
