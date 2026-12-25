@@ -924,7 +924,7 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
     <div id="kkGui">
       <div id="kkManBar" class="row" style="margin:0 0 10px"><button type="button" class="pri scanbtn" id="kkManMo">Kiểm kê cuối ngày</button><span class="meta">Ghi hàng nguyên, hàng lẻ; app tự điền tồn đầu và tính số đã dùng. Hoặc làm bằng file Excel như dưới đây.</span></div>
       <div id="kkMan"></div>
-      <p class="help"><b>1.</b> Tải file có sẵn danh sách hàng. <b>2.</b> Đếm rồi ghi vào cột <b>Số đếm được</b> (hết hàng thì ghi 0, chưa đếm thì để trống). <b>3.</b> Nhập file lên, xem lệch bao nhiêu rồi gửi duyệt. Nhớ nhập số ly bán ở Chốt ca <b>trước khi đếm</b>.</p>
+      <p class="help"><b>1.</b> Tải file kiểm kê (đúng bảng tồn đầu, nhập, xuất, huỷ, tồn cuối của quán). <b>2.</b> Đếm rồi ghi vào cột <b>Tồn cuối</b>: hàng nguyên, hàng lẻ (hết hàng thì ghi 0, chưa đếm thì để trống). <b>3.</b> Nhập file lên, xem lệch bao nhiêu rồi gửi duyệt. Nhớ nhập số ly bán ở Chốt ca <b>trước khi đếm</b>.</p>
       <div class="filters">
         <div><label for="kkNgay">Ngày đếm</label><input type="date" id="kkNgay"></div>
         <div><button type="button" id="kkMau" style="width:100%">Tải file để đếm</button></div>
@@ -1888,18 +1888,65 @@ const lechTxt=(v,dvt)=>v==null?'<span class="meta">lần đầu đếm</span>':!
 /* số máy và chênh lệch chỉ người duyệt được xem; nhân viên chỉ thấy số mình đếm */
 const xepLech=(a,b)=>canDuyet()?Math.abs(lechTien(b)||0)-Math.abs(lechTien(a)||0)||!!lech(b)-!!lech(a):0;
 const lechTien=l=>{const v=lech(l),g=v?giaNhap(l.ma):null;return v?(g?v*g.gia:null):0};
-$("kkMau").onclick=async()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const ngay=$("kkNgay").value||today();
-  let may;try{may=await soMay(ngay)}catch(e){return toast("Chưa lấy được số trong kho: "+errMsg(e))}
-  const ds=[...items.values()].sort((a,b)=>a.nhom.localeCompare(b.nhom)||a.ma.localeCompare(b.ma)),R0=5;
-  const aoa=[["Phiếu đếm kho Túc Tắc Tea – ngày "+vnDate(ngay)],["Ghi số vào cột Số đếm được. Hết hàng ghi 0. Chưa đếm thì để trống."],[],["Nhóm","Mã hàng","Mã vạch","Tên hàng","ĐVT","Máy đang ghi","Số đếm được","Chênh lệch","Ghi chú"],
-    ...ds.map((i,k)=>[i.nhom,i.ma,(i.ma_vach||[]).join(", "),i.ten,i.dvt||"",canDuyet()?may.get(i.ma)??"":"","",{t:"s",v:"",f:`IF(OR(G${R0+k}="",F${R0+k}=""),"",G${R0+k}-F${R0+k})`},""])];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,16,34,8,13,13,12,28].map(w=>({wch:w}));ws["!autofilter"]={ref:`A4:I${R0-1+ds.length}`};
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Dem kho");xuat(wb,"TucTacTea_DemKho_"+ngay+".xlsx")};
+/* ---------- file kiểm kê đúng bảng đào tạo của quán: tồn đầu, nhập, xuất, huỷ, tồn cuối (hàng nguyên, hàng lẻ) ---------- */
+function napXlsxKieu(){return window.XLSX_KIEU?Promise.resolve():new Promise((ok,loi)=>{const goc=window.XLSX,t=document.createElement("script");t.src="vendor/xlsx-style.min.js";
+  t.onload=()=>{window.XLSX_KIEU=window.XLSX;window.XLSX=goc;ok()};t.onerror=()=>{t.remove();loi(new Error("Không tải được thư viện Excel, thử lại"))};document.head.append(t)})}
+function tenGoi(i){const m=[...String(i?.ten||"").normalize("NFC").matchAll(/(?<!\p{L})(cây|gói|bịch|hộp|chai|can|bao|thùng|xấp|túi|lốc|cuộn)(?!\p{L})/giu)];return m.length?m.at(-1)[1].toLowerCase():/^(ly|nắp)(?!\p{L})/iu.test(String(i?.ten||"").normalize("NFC"))?"cây":""}
+/* mỗi dòng: {ma, ten, nhom, dvt, goi, dau, nhap, xuat, huy, nguyen, le, them:[đã dùng, máy ghi, chênh lệch, ghi chú]} */
+async function xuatBangKK(ds,{ngay,nguoi,them,ten}){try{await napXlsxKieu()}catch(e){return toast(e.message)}
+  const X=window.XLSX_KIEU,vt=n=>(Object.keys(GROUPS).indexOf(n)+1)||99,N=them?17:13,R0=5;
+  ds=[...ds].sort((a,b)=>vt(a.nhom)-vt(b.nhom)||a.ten.localeCompare(b.ten,"vi"));
+  const tach=(sl,g)=>sl==null?["",""]:g?[Math.floor(lam3(sl/g)),lam3(sl-Math.floor(lam3(sl/g))*g)]:["",sl],o=v=>v??"";
+  const aoa=[["KIỂM KÊ HÀNG HÓA CUỐI NGÀY"],[`Túc Tắc Tea, Chi nhánh 61 Gò Dầu · Ngày ${vnDate(ngay)} · Người đếm: ${nguoi||""}`],
+    ["YÊU CẦU: Kiểm tất cả hàng, bao gồm hàng lẻ","","","","","TỒN ĐẦU\n(TỒN CUỐI HÔM QUA)","","NHẬP\n(NHẬP TRONG NGÀY)","XUẤT\n(CHO MƯỢN)","HUỶ\n(TỔNG HUỶ TRONG NGÀY)","TỒN CUỐI","","Mã hàng",...(them?["Đã dùng","Máy ghi","Chênh lệch","Ghi chú"]:[])],
+    ["STT","","TÊN NGUYÊN LIỆU","ĐVT","QUY CÁCH ĐÓNG GÓI","HÀNG NGUYÊN","HÀNG LẺ","","","","HÀNG NGUYÊN","HÀNG LẺ"],
+    ...ds.map((l,k)=>{const g=l.goi,dv=l.dvt||"",goi=g?tenGoi(l)||"nguyên":"",le=l.le??(l.sl==null?"":tach(l.sl,g)[1]),ng=g?l.nguyen??(l.sl==null?"":tach(l.sl,g)[0]):"";
+      return [k+1,GROUPS[l.nhom]||l.nhom||"",l.ten,(goi||dv).toUpperCase(),g?`1 ${goi} = ${fmtN(g)} ${dv}`:dv,...tach(l.dau,g),o(l.nhap),o(l.xuat),o(l.huy),ng,le,l.ma,...(them?l.them.map(o):[])]}),
+    [],["Hàng lẻ, nhập, xuất, huỷ ghi theo đơn vị lẻ (cái, g, ml). Hết hàng ghi 0, chưa đếm thì để trống tồn cuối."]];
+  const C=R0+ds.length-1,ws=X.utils.aoa_to_sheet(aoa),gop=a=>X.utils.decode_range(a),cuoi=X.utils.encode_col(N-1);
+  ws["!merges"]=[`A1:${cuoi}1`,`A2:${cuoi}2`,"A3:E3","F3:G3","H3:H4","I3:I4","J3:J4","K3:L3",...["M","N","O","P","Q"].slice(0,N-12).map(c=>`${c}3:${c}4`)].map(gop);
+  for(let r=R0,dau=R0;r<=C;r++)if(r===C||aoa[r][1]!==aoa[r-1][1]){if(r>dau)ws["!merges"].push(gop(`B${dau}:B${r}`));dau=r+1}
+  ws["!cols"]=[5,12,34,8,20,11,10,11,10,11,11,10,13,10,10,11,24].slice(0,N).map(w=>({wch:w}));ws["!rows"]=[{hpt:24},{hpt:18},{hpt:44},{hpt:28}];
+  const vien={style:"thin",color:{rgb:"808080"}};
+  for(let r=1;r<=C;r++)for(let c=0;c<N;c++){const a=X.utils.encode_cell({c,r:r-1}),x=ws[a]||(ws[a]={t:"s",v:""}),dauBang=r===3||r===4;
+    x.s={font:{name:"Arial",sz:r===1?16:10,bold:r===1||dauBang,color:{rgb:dauBang&&(c===0&&r===3||c>=4&&c<=9||c===10&&r===3)?"C0182B":"1F2A37"}},alignment:{vertical:"center",wrapText:true,horizontal:r===1||r===2||dauBang||c===0||c===1||c===3?"center":undefined}};
+    if(r>=3)x.s.border={top:vien,bottom:vien,left:vien,right:vien};if(r>=R0&&x.t==="n"&&c>=5)x.z="#,##0.###"}
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"Kiem ke");taiNgang(X,wb,ten);ghiTT("xuat_excel",ten)}
+/* thư viện không ghi được cài đặt in: chèn thêm khổ A4 ngang, vừa 1 trang theo chiều rộng */
+function taiNgang(X,wb,ten){const zip=X.CFB.read(new Uint8Array(X.write(wb,{type:"array",bookType:"xlsx"})),{type:"array"}),f=X.CFB.find(zip,"/xl/worksheets/sheet1.xml"),dec=new TextDecoder();
+  let x=dec.decode(new Uint8Array(f.content));
+  x=x.replace(/<sheetPr\s*\/>/,"").replace("<dimension",'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension')
+    .replace(/<pageMargins[^>]*\/>/,"").replace(/(<ignoredErrors|<\/worksheet>)/,'<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>$1');
+  f.content=new TextEncoder().encode(x);f.size=f.content.length;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([new Uint8Array(X.CFB.write(zip,{fileType:"zip",type:"array",compression:true}))],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=ten;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$("kkMau").onclick=()=>{const ngay=$("kkNgay").value||today(),so=kdSo(ngay),co=[...items.values()].filter(i=>so.co.has(i.ma));
+  xuatBangKK((co.length?co:[...items.values()]).map(i=>{const p=so.ps.get(i.ma);return {ma:i.ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",goi:goiCua(i),dau:so.truoc.get(i.ma)?.sl??null,nhap:p?.nhap||"",xuat:p?.tra||"",huy:p?.huy||"",nguyen:"",le:""}}),{ngay,ten:"TucTacTea_KiemKe_"+ngay+".xlsx"})};
+/* đọc lại đúng bảng trên; không phải bảng này thì trả null để đọc theo cột "Số đếm được" */
+async function docBangKK(sheets){for(const rows of sheets)for(let h=1;h<Math.min(rows.length,30);h++){const k=rows[h].map(boDau),ten=k.indexOf("tennguyenlieu"),ng=k.lastIndexOf("hangnguyen"),le=k.lastIndexOf("hangle");
+    if(ten<0||ng<0||le<0||ng===k.indexOf("hangnguyen"))continue;
+    const tren=rows[h-1].map(boDau),cot=t=>tren.findIndex(x=>x.startsWith(t)),ma=cot("mahang"),xuat=cot("xuat"),huy=cot("huy");
+    const d=rows.slice(0,h).flat().join(" ").match(/Ngày (\d{2})\/(\d{2})\/(\d{4})/),ngay=d?`${d[3]}-${d[2]}-${d[1]}`:$("kkNgay").value||today();
+    if(ngay>today())throw new Error("Ngày ghi trong file sau hôm nay");
+    const may=await soMay(ngay),so=kdSo(ngay),ds=[],loi=[];let trong=0;const chu=x=>String(x).replace(".",",");
+    for(const r of rows.slice(h+1)){const m=String(ma<0?"":r[ma]??"").trim(),t=String(r[ten]??"").trim();if(!m&&!t)continue;
+      const i=items.get(m.toUpperCase())||[...items.values()].find(x=>boDau(x.ten)===boDau(t));
+      const o=c=>c<0||String(r[c]??"").trim()===""?null:soFile(r[c]),n=o(ng),l=o(le),x=o(xuat),u=o(huy);
+      if(n==null&&l==null){trong++;continue}
+      if(!i){loi.push([t||m,"không có trong danh mục hàng"]);continue}
+      if([n,l,x,u].some(v=>v!=null&&!(v>=0))){loi.push([i.ten,"có ô không phải số hợp lệ"]);continue}
+      if(n>0&&!goiCua(i)){loi.push([i.ten,"ghi hàng nguyên nhưng chưa có quy cách 1 nguyên, ghi tổng vào ô hàng lẻ"]);continue}
+      const p=so.ps.get(i.ma)||{tra:0,huy:0},v={l:chu(l??0)};if(goiCua(i))v.n=chu(n??0);if(x>p.tra)v.m=chu(lam3(x-p.tra));if(u>p.huy)v.h=chu(lam3(u-p.huy));
+      kd={ngay,so,luu:{v:{[i.ma]:v}},may};const y=kdTinh(i.ma);kd=null;
+      ds.push({ma:i.ma,ten:i.ten,nhom:i.nhom,dvt:i.dvt||"",sl:y.tong,ghi_chu:"",he_thong:may.get(i.ma)??null,dau:y.t?y.t.sl:null,nhap:y.p.nhap,muon:lam3(y.p.tra+y.muon),huy:lam3(y.p.huy+y.huy),nguyen:y.g?num(v.n):null,le:num(v.l),goi:y.g||null,dung:y.dung})}
+    return {ngay,ds,loi,trong}}
+  return null}
 const COT_KK={ma:["mahang","ma","masp","sku","manguyenlieu"],vach:["mavach","barcode"],ten:["tenhang","ten","tenhanghoa","tennguyenlieu","tenmathang","mathang","nguyenlieu","sanpham","tensanpham"],
   sl:["sodemduoc","demduoc","soluongdem","sldem","soluongthucte","slthucte","tonthucte","thucte","soluongkiemke","slkiemke","kiemke","soluong","sl"],gc:["ghichu","note"]};
 $("kkFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");
   const ngay=$("kkNgay").value||today();if(ngay>today())return toast("Ngày đếm không thể sau hôm nay");
-  let sh,may;try{sh=await docFile(f);may=await soMay(ngay)}catch(err){return toast("Không đọc được: "+errMsg(err))}
+  let sh,may;try{sh=await docFile(f);const b=await docBangKK(sh);
+    if(b){if(!b.ds.length&&!b.loi.length)return toast("File chưa ghi tồn cuối món nào");$("kkNgay").value=b.ngay;kdDong();kk={ten:f.name,ngay:b.ngay,ds:b.ds.sort(xepLech),loi:b.loi,trong:b.trong};return renderKkXem()}
+    may=await soMay(ngay)}catch(err){return toast("Không đọc được: "+errMsg(err))}
   const t=timCot(sh,COT_KK,c=>c.sl!=null&&(c.ma!=null||c.ten!=null||c.vach!=null));if(!t)return toast("Không thấy cột Số đếm được. Bấm “Tải file để đếm” để lấy mẫu đúng.");
   const g=(r,n)=>t.c[n]==null?"":String(r[t.c[n]]??"").trim(),ds=new Map(),loi=[];let trong=0;
   for(const r of t.rows.slice(t.h+1)){const ma=g(r,"ma"),vach=g(r,"vach"),ten=g(r,"ten");if(!ma&&!vach&&!ten)continue;if(g(r,"sl")===""){trong++;continue}
@@ -2006,13 +2053,8 @@ function renderKk(){if(!role||role==="moi")return;$("kkGui").hidden=!coQ("KK");c
   $("kkDs").tBodies[0].innerHTML=ds.length?ds.map(p=>{const c=kkDem(p.dong),so=canDuyet()&&p.dong.some(l=>l.he_thong!=null),t=p.dong.reduce((a,l)=>a+(lechTien(l)||0),0),k=x=>so?x:"–";
     return `<tr data-kk="${esc(p.id)}" class="${p.id===kkSel?"sel":""}"><td>${vnDate(p.ngay)}</td><td>${esc(p.so)}</td><td>${esc(nm(p.nguoi_gui))}</td><td><span class="st st-${p.trang_thai}">${ST[p.trang_thai]}</span></td><td class="n" data-l="Mặt hàng">${p.dong.length}</td><td class="n" data-l="Thiếu">${k(c.thieu)}</td><td class="n" data-l="Dư">${k(c.du)}</td><td class="n" data-l="Tiền lệch">${xemTien()&&so?fmtN(Math.round(t)):"–"}</td></tr>`}).join(""):`<tr><td colspan="8" class="empty">Chưa có lần kiểm kê nào.</td></tr>`;
   const p=ds.find(x=>x.id===kkSel);$("kkCt").innerHTML=p?`<h2 class="sec">Phiếu ${esc(p.so)}, đếm ngày ${vnDate(p.ngay)}</h2><div class="row" style="margin:0 0 8px">${canDuyet()?'<button type="button" class="pri" id="kkXls">Xuất Excel lần này</button>':""}</div>${kkBang([...p.dong].sort(xepLech))}`:"";
-  if(p&&$("kkXls"))$("kkXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const tien=xemTien(),n=p.dong.length;
-    const aoa=[["Kiểm kê "+p.so+" – đếm ngày "+vnDate(p.ngay)+" – "+ST[p.trang_thai]],[],["Nhóm","Mã hàng","Tên hàng","ĐVT","Máy ghi","Đếm được","Chênh lệch","Ghi chú",...(tien?["Giá nhập","Tiền lệch"]:[])],
-      ...p.dong.map((l,k)=>{const r=k+4,co=l.he_thong!=null,g=giaNhap(l.ma);return [l.nhom,l.ma,l.ten,l.dvt||"",co?Number(l.he_thong):"",Number(l.sl),co?{t:"n",v:lech(l),f:`F${r}-E${r}`}:"",l.ghi_chu||"",...(tien?[g?g.gia:"",co&&g?{t:"n",v:lechTien(l),f:`G${r}*I${r}`}:""]:[])]}),
-      ...(tien?[["","","Tổng tiền lệch","","","","","","",{t:"n",f:`SUM(J4:J${n+3})`}]]:[])];
-    if(p.dong.some(l=>l.dau!==undefined)){const rong=tien?10:8,c0=XLSX.utils.encode_col;aoa[2].length=rong;aoa[2].push("Tồn đầu","Nhập","Mượn, trả","Huỷ","Hàng nguyên","Hàng lẻ","Đã dùng");
-      p.dong.forEach((l,k)=>{const r=k+4,h=aoa[k+3];while(h.length<rong)h.push("");h.push(l.dau??"",l.nhap??"",l.muon??"",l.huy??"",l.nguyen??"",l.le??"",l.dung==null?"":{t:"n",v:l.dung,f:`${c0(rong)}${r}+${c0(rong+1)}${r}-${c0(rong+2)}${r}-${c0(rong+3)}${r}-F${r}`})})}
-    const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[7,10,34,8,12,12,12,28,12,14,12,10,12,8,12,10,10].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kiem ke");xuat(wb,"TucTacTea_"+p.so+".xlsx")}}
+  if(p&&$("kkXls"))$("kkXls").onclick=()=>xuatBangKK(p.dong.map(l=>{const i=items.get(l.ma),g=l.goi||(i?goiCua(i):0);
+    return {ma:l.ma,ten:l.ten,nhom:l.nhom,dvt:l.dvt,goi:g,sl:Number(l.sl),dau:l.dau??null,nhap:l.nhap,xuat:l.muon,huy:l.huy,nguyen:l.nguyen,le:l.le,them:[l.dung,l.he_thong,lech(l),l.ghi_chu]}}),{ngay:p.ngay,nguoi:nm(p.nguoi_gui),them:true,ten:"TucTacTea_"+p.so+".xlsx"})}
 $("kkDs").addEventListener("click",e=>{const r=e.target.closest("tr[data-kk]");if(!r)return;kkSel=kkSel===r.dataset.kk?"":r.dataset.kk;renderKk();if(kkSel)$("kkCt").scrollIntoView({behavior:"smooth",block:"nearest"})});
 /* phiếu kiểm kê gõ tay cũng ghi lại số máy để so */
 function kemSoMay(dong,ngay){if(ngay!==today())return;for(const l of dong){const r=ton.find(x=>x.ma===l.ma);if(r&&r.trang_thai!=="chua")l.he_thong=Number(r.ton)}}
@@ -2770,7 +2812,7 @@ function renderDon(){if(!role||role==="moi")return;const all=donAll(),mo=all.fil
       <td class="n" data-l="Đặt">${fmtN(l.sl)} ${esc(l.dvt)}</td><td class="n" data-l="Đã nhận">${l.da?fmtN(l.da):"–"}</td><td class="n ${l.bo?"":l.con?(l.da?"thieu":""):"du"}" data-l="Còn thiếu">${l.bo?`<span class="st st-tuchoi">Không giao ${fmtN(l.thieu)}</span>${isAdmin()&&!o.kin?`<button type="button" class="mini" data-mmo="${esc(p.id)}" data-k="${l.k}">Mở lại</button>`:""}`:l.con?fmtN(l.con)+(o.mo&&coQ("duyet")?`<button type="button" class="mini" data-mbo="${esc(p.id)}" data-k="${l.k}">Không giao nữa</button>`:""):"Đủ"}</td>${G?`<td class="n" data-l="Giá đặt">${l.don_gia?fmtN(l.don_gia):"–"}</td><td class="n" data-l="Thành tiền">${l.don_gia?fmtN(Math.round(l.don_gia*l.sl)):"–"}</td>`:""}</tr>`}).join("")}</tbody></table>
     ${o.mo?`<div class="tickbar"><span data-dem="${esc(p.id)}">${demTick(o)}</span><button type="button" data-chua="${esc(p.id)}">${chiChua.has(p.id)?"Xem tất cả món":"Chỉ xem món chưa tích"}</button></div>`:""}
     <div class="ft">${p.tien?`<span>Tổng đơn <b>${fmtM(p.tien)}</b></span>`:""}${o.lan.length?`<span class="meta">Đã nhận ${o.lan.length} lần: ${o.lan.map(x=>vnDate(x.ngay)).join(", ")}${cd?` (${cd} lần chờ duyệt)`:""}</span>`:""}${o.kin?`<span class="meta">${esc(o.kin.ly_do||"Đã đóng")}</span>`:""}${p.ghi_chu?`<span class="meta">${esc(p.ghi_chu)}</span>`:""}
-      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Huỷ / đóng đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}${(o.mo||o.tt==="cho")&&duocSua(p)?`<button type="button" data-dsua="${esc(p.id)}">Sửa đơn</button>`:""}<button type="button" data-dls="${esc(p.id)}" aria-expanded="${lsMo.has(p.id)}">${lsMo.has(p.id)?"Ẩn lịch sử":"Lịch sử đơn"}</button>${canDuyet()?`<button type="button" data-dvt="${esc(p.id)}">Xuất mẫu 02-VT</button>`:""}</span></div>${lsMo.has(p.id)?`<div class="lsd">${lsHtml(suKien(p))}</div>`:""}</div>`}).join("")
+      <span class="sp">${o.mo?`<button type="button" data-dzalo="${esc(p.id)}">${o.lan.length?"Chép tin báo thiếu":"Chép gửi Zalo"}</button>${linkZalo(p.ncc)}${coQ("duyet")?`<button type="button" data-ddong="${esc(p.id)}">Huỷ / đóng đơn</button>`:""}${coQ("NH")?`<button type="button" class="pri" data-dnhan="${esc(p.id)}">Nhận hàng</button>`:""}`:o.kin&&isAdmin()?`<button type="button" data-dmo="${esc(p.id)}">Mở lại đơn</button>`:p.trang_thai==="cho"?(canDuyet(p)?`<a href="#duyet" class="meta">Duyệt đơn này ở mục Chờ duyệt</a>`:`<span class="meta">Duyệt xong thì mới nhận hàng được</span>`):""}${(o.mo||o.tt==="cho")&&duocSua(p)?`<button type="button" data-dsua="${esc(p.id)}">Sửa đơn</button>`:""}<button type="button" data-dls="${esc(p.id)}" aria-expanded="${lsMo.has(p.id)}">${lsMo.has(p.id)?"Ẩn lịch sử":"Lịch sử đơn"}</button></span></div>${lsMo.has(p.id)?`<div class="lsd">${lsHtml(suKien(p))}</div>`:""}</div>`}).join("")
     :`<p class="empty">${loc?"Chưa có đơn đặt hàng nào.":"Không có đơn nào đang chờ giao."}</p>`}
 $("donLoc").onchange=renderDon;
 $("donMoi").onclick=()=>{loai="DH";renderLoai();location.hash="gui"};
@@ -2783,42 +2825,7 @@ $("donDs").addEventListener("change",async e=>{const c=e.target.closest("input[d
   const ve=v=>{v?donTick.set(key,{don_id:id,k,nguoi:me}):donTick.delete(key);c.checked=v;c.closest("tr").classList.toggle("daco",v);const p=phieu.find(x=>x.id===id),d=document.querySelector(`[data-dem="${id}"]`);if(p&&d)d.innerHTML=demTick(donInfo(p))};
   ve(on);const {error}=on?await sb.from("don_tick").insert({don_id:id,k}):await sb.from("don_tick").delete().eq("don_id",id).eq("k",k);
   if(error&&!/duplicate/i.test(error.message)){ve(!on);toast("Chưa lưu được ô tích: "+errMsg(error))}});
-/* ---------- xuất đơn theo mẫu 02-VT của nhà cung cấp: cột A–M đúng vị trí để đặt cạnh nhau so, N–R là số của quán ---------- */
-function napXlsxKieu(){return window.XLSX_KIEU?Promise.resolve():new Promise((ok,loi)=>{const goc=window.XLSX,t=document.createElement("script");t.src="vendor/xlsx-style.min.js";
-  t.onload=()=>{window.XLSX_KIEU=window.XLSX;window.XLSX=goc;ok()};t.onerror=()=>{t.remove();loi(new Error("Không tải được thư viện Excel, thử lại"))};document.head.append(t)})}
-async function xuatVT(p){if(!p)return;try{await napXlsxKieu()}catch(e){return toast(e.message)}
-  const X=window.XLSX_KIEU,o=donInfo(p),ton_=new Map(ton.map(r=>[r.ma,r])),dem=new Map();
-  for(const k of phieu.filter(x=>x.loai==="KK"&&x.trang_thai==="ok").sort((a,b)=>b.ngay.localeCompare(a.ngay)||String(b.gui_luc).localeCompare(String(a.gui_luc))))for(const l of k.dong||[])if(!dem.has(l.ma))dem.set(l.ma,Number(l.sl));
-  const [y,m,d]=p.ngay.split("-"),n=o.dong.length,R0=15,cuoi=R0+n-1,aoa=[],dat=(o_,v)=>{const c=X.utils.decode_cell(o_);(aoa[c.r]||(aoa[c.r]=[]))[c.c]=v};
-  dat("A1",p.ncc||"");dat("F1","Mẫu số: 02 - VT");dat("A2","Bản đối chiếu xuất từ app Kho Túc Tắc Tea, không phải chứng từ của nhà cung cấp.");
-  dat("C4","PHIẾU XUẤT KHO – BẢN ĐỐI CHIẾU");dat("C5",`Ngày ${d} tháng ${m} năm ${y}`);dat("C6","Số trên app: "+p.so);
-  dat("A9","- Đơn vị nhận: Túc Tắc Tea, Chi nhánh 61 Gò Dầu");dat("A10","- Ghi chú đơn: "+(p.ghi_chu||""));dat("A11","Thuế suất VAT (sửa được):");dat("D11",{t:"n",v:.08,z:"0%"});
-  [["A12","STT"],["B12","Tên, nhãn hiệu, quy cách, phẩm chất vật tư, dụng cụ sản phẩm, hàng hóa"],["E12","Mã số"],["G12","Đơn vị tính"],["H12","Số lượng"],["H13","Yêu cầu"],["J13","Đơn giá"],["K13","Thành tiền"],["L13","VAT"],["M13","Tổng"],
-   ["N12","Đối chiếu tại quán"],["N13","Thực nhận"],["O13","Còn thiếu"],["P13","Tiền thực nhận"],["Q13","Đếm kho gần nhất"],["R13","Tồn kho hiện tại"],
-   ["A14","A"],["B14","B"],["E14","C"],["G14","D"],["H14","1"],["J14","2"],["K14",3],["L14",4],["M14",5],["N14",6],["O14",7],["P14",8],["Q14",9],["R14",10]].forEach(x=>dat(x[0],x[1]));
-  /* giá trên app lưu 4 số lẻ: lệch dưới 0,25đ so với số tròn thì lấy số tròn */
-  const tron=x=>Math.abs(x-Math.round(x))<=.25?Math.round(x):Math.round(x*1000)/1000;
-  let tong=0,tongNhan=0;
-  o.dong.forEach((l,k)=>{const r=R0+k,sl=Number(l.sl||0),g=Number(l.don_gia||0),t=tron(sl*g),tn=tron(l.da*g),j=sl?t/sl/1.08:0,kk=tron(sl*j),it=items.get(l.ma),tk=ton_.get(l.ma);tong+=t;tongNhan+=tn;
-    dat("A"+r,k+1);dat("B"+r,it?.ten||l.ten);dat("E"+r,l.ma||"");dat("G"+r,l.dvt||"");dat("H"+r,sl);
-    dat("J"+r,{t:"n",f:`IF(H${r}=0,0,M${r}/H${r}/(1+$D$11))`,v:j});
-    dat("K"+r,{t:"n",f:`H${r}*J${r}`,v:kk});
-    dat("L"+r,{t:"n",f:`M${r}-K${r}`,v:t-kk});dat("M"+r,t);
-    dat("N"+r,l.da);dat("O"+r,{t:"n",f:`H${r}-N${r}`,v:l.thieu});dat("P"+r,tn);dat("Q"+r,dem.has(l.ma)?dem.get(l.ma):"");dat("R"+r,tk&&tk.trang_thai!=="chua"?Number(tk.ton):"")});
-  const C=cuoi+1;dat("B"+C,"Cộng");dat("M"+C,{t:"n",f:`SUM(M${R0}:M${cuoi})`,v:tong});dat("P"+C,{t:"n",f:`SUM(P${R0}:P${cuoi})`,v:tongNhan});
-  dat("A"+(C+2),"- Số chứng từ gốc kèm theo:");[["A","Người lập biểu"],["C","Người nhận hàng"],["D","Thủ kho"],["F","Kế toán trưởng"],["I","Giám đốc"]].forEach(([c,t])=>{dat(c+(C+4),t);dat(c+(C+5),"(Ký, họ tên)")});
-  const ws=X.utils.aoa_to_sheet(Array.from(aoa,r=>r||[])),gop=a=>X.utils.decode_range(a);
-  ws["!merges"]=["F1:J1","C4:J4","C5:H5","B12:D13","E12:F13","G12:G13","A12:A13","H12:M12","H13:I13","N12:R12","B14:D14","E14:F14","H14:I14"].map(gop);
-  for(let r=R0;r<=C;r++)ws["!merges"].push(gop(`B${r}:D${r}`),gop(`E${r}:F${r}`),gop(`H${r}:I${r}`));
-  ws["!cols"]=[6,12,20,9,12,12,8,7,6,11,14,12,14,11,10,14,11,11].map(w=>({wch:w}));ws["!rows"]=[];
-  const vien={style:"thin",color:{rgb:"000000"}},o_=(c,r)=>{const a=X.utils.encode_cell({c,r:r-1});return ws[a]||(ws[a]={t:"s",v:""})};
-  for(let r=1;r<=C+5;r++)for(let c=0;c<18;c++){const bang=r>=12&&r<=C,x=bang?o_(c,r):ws[X.utils.encode_cell({c,r:r-1})];if(!x)continue;
-    x.s={font:{name:"Times New Roman",sz:r===4?15:11,bold:r===1&&c===0||r===4||bang&&(r<=13||r===C)},alignment:{vertical:"center",wrapText:bang,horizontal:r>=4&&r<=6&&c===2||bang&&(r<=14||c===0)?"center":undefined}};
-    if(bang){x.s.border={top:vien,bottom:vien,left:vien,right:vien};if(r>=R0&&c>=7&&x.t==="n")x.z=c===9?"#,##0.##":"#,##0.###"}}
-  for(let r=R0;r<=cuoi;r++){const dai=String(ws["B"+r]?.v||"").length;if(dai>42)ws["!rows"][r-1]={hpt:30}}
-  ws["!pageSetup"]={orientation:"landscape"};
-  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"02 VT Phieu xuat kho");const ten=`02_VT_${p.so}.xlsx`;X.writeFile(wb,ten);ghiTT("xuat_excel",ten)}
-$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}if(b.dataset.dls){const i=b.dataset.dls;lsMo.has(i)?lsMo.delete(i):lsMo.add(i);return renderDon()}if(b.dataset.dvt)return xuatVT(phieu.find(x=>x.id===b.dataset.dvt));if(b.dataset.dsua)return moSua(phieu.find(x=>x.id===b.dataset.dsua));const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
+$("donDs").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.chua){const i=b.dataset.chua;chiChua.has(i)?chiChua.delete(i):chiChua.add(i);return renderDon()}if(b.dataset.dls){const i=b.dataset.dls;lsMo.has(i)?lsMo.delete(i):lsMo.add(i);return renderDon()}if(b.dataset.dsua)return moSua(phieu.find(x=>x.id===b.dataset.dsua));const D=b.dataset,p=phieu.find(x=>x.id===(D.dnhan||D.ddong||D.dmo||D.dzalo||D.mbo||D.mmo));if(!p)return;
   if(D.mbo||D.mmo){const k=+D.k,khoa=p.id+"|"+k;
     if(D.mbo&&hoiDong!==khoa){hoiDong=khoa;b.textContent="Bấm lần nữa";setTimeout(()=>{if(hoiDong===khoa){hoiDong="";renderDon()}},4000);return}hoiDong="";
     const {error}=D.mbo?await sb.from("don_bo").upsert({don_id:p.id,k,nhap_id:null,nguoi:me}):await sb.from("don_bo").delete().eq("don_id",p.id).eq("k",k);
