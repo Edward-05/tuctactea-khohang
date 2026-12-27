@@ -3036,7 +3036,7 @@ function nhanTinh(){let tong=0,xong=0;const ds=knDs();for(const t of ds){if(!t.q
     t._tt.textContent=tt?"Thành tiền "+fmtN(tt)+" đ":"";
     if(!t._l){k.textContent=t._it&&v?t._it.dvt||"":"";k.className="kq"}
     else{const e=+(sl-t._l.con).toFixed(4),th=!!v&&e<0;t._cho.hidden=!th;t._cho.classList.toggle("thoi",th&&!!t._cho.value);
-      k.textContent=!v?"":!sl?"Không giao":e<0?"Thiếu "+fmtN(-e):e?"Dư "+fmtN(e):"Đủ";k.className="kq "+(!sl?"h":e?"t":"d")}
+      k.textContent=!v?"":!sl?(num(t._tra.value)?"Trả lại hết":"Không giao"):e<0?"Thiếu "+fmtN(-e):e?"Dư "+fmtN(e):"Đủ";k.className="kq "+(!sl?"h":e?"t":"d")}
     const tg=knTangGia(t),kg=t.querySelector(".kgia");kg.hidden=!tg;kg.textContent=tg?`Giá cao hơn ${tg.nhan} ${tg.pc}% (${tg.ten} ${fmtN(tg.ref)} đ)`:"";t.classList.toggle("tanggia",!!tg);
     const dv=t._l?.dvt||t._it?.dvt||"";
     t.querySelector(".knm").textContent=x?["Nhận "+fmtN(sl)+" "+dv,t._hsd.value?"HSD "+vnDate(t._hsd.value):"",t._nsx.value?"NSX "+vnDate(t._nsx.value):"",t._lo.value.trim()?"lô "+t._lo.value.trim():"",t._nd.value.trim()&&!t.querySelector(".wnd").hidden?t._nd.value.trim()+" °C":"",num(t._tra.value)?`trả lại ${fmtN(num(t._tra.value))} ${dv}${t._ly.value?" ("+t._ly.value.toLowerCase()+")":""}`:"",!t._cho.hidden&&t._cho.value?"không giao phần thiếu":""].filter(Boolean).join(" · "):"";
