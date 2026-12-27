@@ -954,7 +954,7 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
 
     <div class="pane" id="pTra">
     <p class="help">Liệt kê hàng <b>trả lại ngay khi nhận</b>, hàng <b>trả nhà cung cấp</b> và hàng <b>hư hỏng, hủy</b>. Trả ngay khi nhận thì không cộng vào kho; hai loại còn lại trừ kho khi phiếu được duyệt.</p>
-    <div class="datbar"><input type="month" id="traThang" aria-label="Tháng" style="width:auto"><label class="meta">Riêng ngày <input type="date" id="traNgay" style="width:auto"></label><select id="traNcc" aria-label="Nhà cung cấp" style="width:auto;max-width:100%"><option value="">Mọi nhà cung cấp</option></select><select id="traLoc" aria-label="Loại" style="width:auto"><option value="">Tất cả</option><option value="ngay">Trả ngay khi nhận</option><option value="TR">Trả nhà cung cấp</option><option value="HH">Hư hỏng, hủy</option></select><button type="button" id="traXls">Xuất Excel</button><button type="button" class="pri" id="traGui">Xuất phiếu trả gửi NCC</button><span class="meta" id="traMeta"></span></div>
+    <div class="datbar"><input type="month" id="traThang" aria-label="Tháng" style="width:auto"><label class="meta">Riêng ngày <input type="date" id="traNgay" style="width:auto"></label><select id="traNcc" aria-label="Nhà cung cấp" style="width:auto;max-width:100%"><option value="">Mọi nhà cung cấp</option></select><select id="traLoc" aria-label="Loại" style="width:auto"><option value="">Tất cả</option><option value="kcl">Không đạt chất lượng, trong ngày nhận</option><option value="ngay">Trả ngay khi nhận</option><option value="TR">Trả nhà cung cấp</option><option value="HH">Hư hỏng, hủy</option></select><button type="button" id="traXls">Xuất Excel</button><button type="button" class="pri" id="traGui">Xuất phiếu trả gửi NCC</button><span class="meta" id="traMeta"></span></div>
     <div id="traDs"></div>
     </div>
 
@@ -3049,9 +3049,12 @@ async function nhanGui(){const {dong,p_bo,ks,loi}=nhanGom();if(loi)return toast(
 
 /* ---------- hàng trả và hư hỏng ---------- */
 const TRA_TEN={ngay:"Trả ngay khi nhận",TR:"Trả nhà cung cấp",HH:"Hư hỏng, hủy"};
+/* trả vì không đạt chất lượng ngay trong ngày giao nhận: ghi lúc kiểm, hoặc bấm Trả hàng cùng ngày nhận đơn đó; không tính hàng dư */
+const traKcl=(p,l,k)=>k==="ngay"||k==="TR"&&!!l.don&&l.ghi_chu!==LY_DU&&phieu.some(n=>n.loai==="NH"&&n.don_id===l.don&&n.trang_thai!=="tuchoi"&&(n.ngay===p.ngay||ngayApp(n)===p.ngay));
 function traRows(){const ngay=$("traNgay").value,thang=ngay?"":$("traThang").value,loc=$("traLoc").value,ncc=$("traNcc").value,R=[];
   for(const p of phieu){if(p.trang_thai==="tuchoi"||thang&&!(p.ngay||"").startsWith(thang)||ngay&&p.ngay!==ngay||ncc&&nccK(p.ncc)!==ncc)continue;
-    for(const l of p.dong||[]){const k=p.loai==="NH"?(Number(l.tra)>0?"ngay":""):p.loai==="TR"||p.loai==="HH"?p.loai:"";if(!k||loc&&k!==loc)continue;
+    for(const l of p.dong||[]){const k=p.loai==="NH"?(Number(l.tra)>0?"ngay":""):p.loai==="TR"||p.loai==="HH"?p.loai:"";
+      if(!k||loc&&loc!=="kcl"&&k!==loc||loc==="kcl"&&!traKcl(p,l,k))continue;
       const sl=Number(k==="ngay"?l.tra:l.sl)||0,gia=Number(k==="ngay"?l.tra_gia:l.don_gia||giaNhap(l.ma)?.gia)||0;
       R.push({p,k,ten:l.ten,ma:l.ma,sl,dvt:l.dvt||"",ly:(k==="ngay"?l.tra_ly_do:l.ghi_chu||p.ghi_chu)||"",tien:Math.round(sl*gia),hsd:l.hsd||"",
         tt:p.trang_thai==="cho"?"Chờ duyệt":k==="ngay"?"Không nhập kho":"Đã trừ kho"})}}
@@ -3063,12 +3066,12 @@ function renderTra(){if(!role||role==="moi")return;if(!$("traThang").dataset.dat
   $("traDs").innerHTML=R.length?`<div class="scroll tbl"><table class="stack tbl cardtbl"><thead><tr><th>Ngày</th><th>Loại</th><th>Hàng</th><th class="n">Số lượng</th><th>Lý do</th><th>Nhà cung cấp</th><th>Phiếu</th><th>Kho</th>${M?'<th class="n">Giá trị</th>':""}</tr></thead><tbody>${R.map(x=>`<tr><td>${vnDate(x.p.ngay)}</td><td>${TRA_TEN[x.k]}</td><td>${esc(x.ten)}</td><td class="n">${fmtN(x.sl)} ${esc(x.dvt)}</td><td>${esc(x.ly)}</td><td>${esc(x.p.ncc||"")}</td><td>${esc(x.p.so)} <span class="meta">${esc(nm(x.p.nguoi_gui))}</span></td><td>${x.tt}</td>${M?`<td class="n">${x.tien?fmtM(x.tien):""}</td>`:""}</tr>`).join("")}</tbody></table></div>`:'<p class="empty">Chưa có hàng trả hoặc hư hỏng trong thời gian này.</p>'}
 $("traThang").onchange=()=>{$("traNgay").value="";renderTra()};$("traNgay").onchange=$("traNcc").onchange=$("traLoc").onchange=renderTra;
 /* phiếu gửi nhà cung cấp: chỉ hàng trả của một nhà cung cấp, không có hàng hủy và thông tin nội bộ */
-$("traGui").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");if(!$("traNcc").value)return toast("Chọn nhà cung cấp trước");
+$("traGui").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");if(!$("traNcc").value){const N=[...new Set(traRows().filter(x=>x.k!=="HH").map(x=>nccK(x.p.ncc)))];if(N.length!==1)return toast(N.length?"Chọn nhà cung cấp trước":"Không có hàng trả trong thời gian này");if(!N[0])return toast("Phiếu trả chưa ghi nhà cung cấp");$("traNcc").value=N[0];renderTra()}
   const R=traRows().filter(x=>x.k!=="HH").reverse();if(!R.length)return toast("Không có hàng trả trong thời gian này");
   const ncc=$("traNcc").selectedOptions[0].textContent,ngay=$("traNgay").value,ky=ngay?"ngày "+vnDate(ngay):$("traThang").value?"tháng "+$("traThang").value.split("-").reverse().join("/"):"đến ngày "+vnDate(today());
-  const aoa=[["PHIẾU TRẢ HÀNG – Túc Tắc Tea, Chi nhánh 61 Gò Dầu"],["Gửi: "+ncc],["Hàng trả "+ky+". Ngày lập: "+vnDate(today())],[],["STT","Ngày trả","Mã hàng","Tên hàng","Số lượng","Đơn vị","Lý do","Hạn sử dụng","Số phiếu"],
+  const kcl=$("traLoc").value==="kcl",aoa=[["PHIẾU TRẢ HÀNG"+(kcl?" KHÔNG ĐẠT CHẤT LƯỢNG":"")+" – Túc Tắc Tea, Chi nhánh 61 Gò Dầu"],["Gửi: "+ncc],[(kcl?"Phát hiện khi kiểm hàng trong ngày giao nhận, ":"Hàng trả ")+ky+". Ngày lập: "+vnDate(today())],[],["STT","Ngày trả","Mã hàng","Tên hàng","Số lượng","Đơn vị","Lý do","Hạn sử dụng","Số phiếu"],
     ...R.map((x,k)=>[k+1,vnDate(x.p.ngay),x.ma,x.ten,x.sl,x.dvt,x.ly,vnDate(x.hsd),x.p.so]),[],["Nhờ quý công ty thu hồi và đổi hàng hoặc trừ tiền. Xin cảm ơn."],[],["","Người giao trả","","","","","Người nhận của nhà cung cấp"],["","(ký, ghi rõ họ tên)","","","","","(ký, ghi rõ họ tên)"]];
-  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[6,12,18,38,10,8,30,14,18].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Phieu tra hang");xuat(wb,"TucTacTea_PhieuTraHang_"+today()+".xlsx")};
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[6,12,18,38,10,8,30,14,18].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,"Phieu tra hang");xuat(wb,"TucTacTea_PhieuTra"+(kcl?"KhongDat":"Hang")+"_"+today()+".xlsx")};
 $("traXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Excel, thử lại sau vài giây");const R=traRows(),M=xemTien();if(!R.length)return toast("Không có dòng nào để xuất");
   const aoa=[["Hàng trả và hư hỏng"+($("traThang").value?" tháng "+$("traThang").value.split("-").reverse().join("/"):"")],[],["Ngày","Loại","Mã hàng","Tên hàng","Số lượng","Đơn vị","Lý do","Nhà cung cấp","Số phiếu","Người ghi","Kho",...(M?["Giá trị (₫)"]:[])],
     ...R.map(x=>[vnDate(x.p.ngay),TRA_TEN[x.k],x.ma,x.ten,x.sl,x.dvt,x.ly,x.p.ncc||"",x.p.so,nm(x.p.nguoi_gui),x.tt,...(M?[x.tien]:[])])];
