@@ -1187,18 +1187,18 @@ new MutationObserver(hen).observe(document,{childList:true,subtree:true})})();</
         <div><label for="iMa">Mã hàng</label><input id="iMa" placeholder="vd NL024"></div>
         <div><label for="iTen">Tên hàng</label><input id="iTen"></div>
         <div><label for="iNhom">Nhóm</label><select id="iNhom"></select></div>
-        <div><label for="iKieu">Loại khi nhận hàng</label><select id="iKieu"><option value="">Hàng khô</option><option value="bep">Thành phẩm bếp nấu sẵn</option><option value="tuoi">Trái cây, hàng tươi</option></select></div>
+        <div class="wKieu"><label for="iKieu">Loại khi nhận hàng</label><select id="iKieu"><option value="">Hàng khô</option><option value="bep">Thành phẩm bếp nấu sẵn</option><option value="tuoi">Trái cây, hàng tươi</option></select></div>
         <div class="wNhiet" hidden><label for="iNMin">Nhiệt độ chuẩn từ (°C)</label><input id="iNMin" placeholder="để trống nếu không giới hạn"></div>
         <div class="wNhiet" hidden><label for="iNMax">đến (°C)</label><input id="iNMax" placeholder="để trống nếu không giới hạn"></div>
-        <div><label for="iDvt">Đơn vị trong kho</label><input id="iDvt" placeholder="kg, hộp, chai, cái…"><div class="hint">Đơn vị khi nhập hàng và đếm kho.</div></div>
-        <div><label for="iGia">Giá nhập tham khảo (₫ / 1 đơn vị kho)</label><input id="iGia" inputmode="numeric" placeholder="khi phiếu chưa ghi giá"></div>
-        <div><label for="iVach">Mã vạch (nhiều mã cách nhau dấu phẩy)</label><div class="inbtn"><input id="iVach" inputmode="numeric" placeholder="vd 8934563138165"><button type="button" id="iScan" class="scanbtn" aria-label="Quét mã vạch"></button></div></div>
+        <div><label for="iDvt">Đơn vị trong kho</label><input id="iDvt" list="dlDvt"><datalist id="dlDvt"></datalist><div class="hint" id="hDvt"></div></div>
+        <div><label for="iGia" id="lGia">Giá nhập tham khảo (₫ / 1 đơn vị kho)</label><input id="iGia" inputmode="numeric" placeholder="khi phiếu chưa ghi giá"></div>
+        <div class="wVach"><label for="iVach">Mã vạch (nhiều mã cách nhau dấu phẩy)</label><div class="inbtn"><input id="iVach" inputmode="numeric" placeholder="vd 8934563138165"><button type="button" id="iScan" class="scanbtn" aria-label="Quét mã vạch"></button></div></div>
       </div>
-      <fieldset class="ly"><legend>Khi pha chế (để tự trừ kho theo ly)</legend>
+      <fieldset class="ly wPha"><legend id="lgPha">Khi pha chế (để tự trừ kho theo ly)</legend>
       <div class="grid">
-        <div><label for="iDvDung">Đơn vị khi pha</label><input id="iDvDung" placeholder="g, ml…"><div class="hint">Để trống nếu pha cũng dùng đơn vị kho.</div></div>
+        <div><label for="iDvDung" id="lDvDung">Đơn vị khi pha</label><input id="iDvDung"><div class="hint" id="hDvDung"></div></div>
         <div><label for="iQuyDoi" id="lQuyDoi">1 đơn vị kho bằng bao nhiêu đơn vị pha</label><input id="iQuyDoi" inputmode="decimal" placeholder="vd hộp 380 ml thì ghi 380"></div>
-        <div><label for="iKhui">Khui ra dùng được mấy ngày</label><input id="iKhui" inputmode="numeric" placeholder="vd 3"><div class="hint">Chỉ ghi cho hàng đóng hộp, lon, chai. Hàng có số này sẽ hiện ở mục Hộp đang mở.</div></div>
+        <div class="wKhui"><label for="iKhui">Khui ra dùng được mấy ngày</label><input id="iKhui" inputmode="numeric" placeholder="vd 3"><div class="hint">Chỉ ghi cho hàng đóng hộp, lon, chai. Hàng có số này sẽ hiện ở mục Hộp đang mở.</div></div>
       </div>
       </fieldset>
       <div class="row"><button class="pri" id="iSave">Lưu mặt hàng</button></div>
@@ -2120,8 +2120,8 @@ $("kyXls").onclick=()=>{if(!window.XLSX)return toast("Đang tải thư viện Ex
 
 $("iNhom").innerHTML=Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">${k} · ${v}</option>`).join("");
 $("iMa").addEventListener("change",()=>{const i=items.get($("iMa").value.trim().toUpperCase());if(i){$("iTen").value=i.ten;$("iNhom").value=i.nhom;$("iDvt").value=i.dvt||"";$("iVach").value=(i.ma_vach||[]).join(", ");
-  $("iDvDung").value=i.dv_dung||"";$("iQuyDoi").value=i.quy_doi??"";$("iKhui").value=i.dung_sau_khui??"";$("iKieu").value=i.kieu||"";$("iNMin").value=i.nhiet_min??"";$("iNMax").value=i.nhiet_max??"";hienNhiet();$("iGia").value=i.gia_nhap!=null?Number(i.gia_nhap).toLocaleString("vi-VN"):""}nhanQuyDoi()});
-function nhanQuyDoi(){const a=$("iDvt").value.trim()||"đơn vị kho",b=$("iDvDung").value.trim()||"đơn vị pha";$("lQuyDoi").textContent=`1 ${a} bằng bao nhiêu ${b}`}
+  $("iDvDung").value=i.dv_dung||"";$("iQuyDoi").value=i.quy_doi??"";$("iKhui").value=i.dung_sau_khui??"";$("iKieu").value=i.kieu||"";$("iNMin").value=i.nhiet_min??"";$("iNMax").value=i.nhiet_max??"";$("iGia").value=i.gia_nhap!=null?Number(i.gia_nhap).toLocaleString("vi-VN"):""}nhanQuyDoi();hienNhom()});
+function nhanQuyDoi(){const a=$("iDvt").value.trim()||"đơn vị kho",b=$("iDvDung").value.trim()||($("iNhom").value==="BB"?"đơn vị dùng":"đơn vị pha");$("lQuyDoi").textContent=`1 ${a} bằng bao nhiêu ${b}`}
 for(const id of["iDvt","iDvDung"])$(id).addEventListener("input",nhanQuyDoi);
 $("groups").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ma]");if(tr)xemMon(tr.dataset.ma)});
 $("tk").addEventListener("click",e=>{if(e.target.closest("input,select"))return;const b=e.target.closest("tr")?.querySelector("[data-xem]");if(b)xemMon(b.dataset.xem)});
@@ -2133,7 +2133,7 @@ function veSp(ban){const i=items.get(spMa),r=ton.find(x=>x.ma===spMa),dv=esc(i.d
   const ps=phieu.filter(p=>p.trang_thai==="ok"&&["NH","KK","HH","XD","TR"].includes(p.loai)).flatMap(p=>(p.dong||[]).filter(l=>String(l.ma||"").trim().toUpperCase()===spMa).map(l=>({p,l})))
     .sort((a,b)=>b.p.ngay.localeCompare(a.p.ngay)||String(b.p.gui_luc).localeCompare(String(a.p.gui_luc)));
   const nhap=ps.filter(x=>x.p.loai==="NH"&&Number(x.l.sl)>0);
-  const ct=[["Mã hàng",esc(i.ma)],["Nhóm",esc(GROUPS[i.nhom]||i.nhom||"")],["Đơn vị kho",dv],["Loại khi nhận",i.kieu==="bep"?KIEU.bep+(chuanC(i)?", "+chuanC(i):""):KIEU[i.kieu]||"Hàng khô"],["Khi pha / khui",moTaPha(i)],["Mã vạch",(i.ma_vach||[]).map(esc).join(", ")||"chưa có"],
+  const ct=[["Mã hàng",esc(i.ma)],["Nhóm",esc(GROUPS[i.nhom]||i.nhom||"")],["Đơn vị kho",dv],...(LA_PHA(i.nhom)?[["Loại khi nhận",i.kieu==="bep"?KIEU.bep+(chuanC(i)?", "+chuanC(i):""):KIEU[i.kieu]||"Hàng khô"]]:[]),...(CO_LY(i.nhom)?[[i.nhom==="BB"?"Khi dùng cho ly":"Khi pha / khui",moTaPha(i)]]:[]),...(LA_PHA(i.nhom)||i.ma_vach?.length?[["Mã vạch",(i.ma_vach||[]).map(esc).join(", ")||"chưa có"]]:[]),
     ["Còn trong kho",r&&r.trang_thai!=="chua"?`<b>${fmtN(r.ton)}</b> ${dv}`:"chưa nhập"],["Báo khi còn dưới",r?.muc_toi_thieu!=null?fmtN(r.muc_toi_thieu)+" "+dv:"chưa đặt"],
     ...(DEM_CAI.includes(i.nhom)?[["Đang dùng",fmtN(dcTinh().get(spMa)?.dung||0)+" "+dv]]:[]),["Giá nhập gần nhất",g?fmtN(g.gia)+" đ / "+dv:i.gia_nhap!=null?fmtN(i.gia_nhap)+" đ / "+dv+" (tham khảo)":"chưa có"],
     ["Nhập lần đầu",nhap.length?vnDate(nhap[nhap.length-1].p.ngay):"chưa nhập"],["Nhập gần nhất",nhap.length?vnDate(nhap[0].p.ngay):"chưa nhập"],["Đếm lần cuối",r?.ngay_kiem_ke?vnDate(r.ngay_kiem_ke):"chưa đếm"]];
@@ -2155,10 +2155,10 @@ $("spSua").onclick=()=>{const ma=spMa;dongSpBox();location.hash="danh-muc";setTi
 $("iSave").onclick=async()=>{const ma=$("iMa").value.trim().toUpperCase(),ten=$("iTen").value.trim();
   if(!/^[A-Z0-9_-]+$/.test(ma)||!ten)return toast("Cần mã (chữ, số) và tên hàng");
   const ma_vach=[...new Set($("iVach").value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean))];
-  const dvt=$("iDvt").value.trim()||null,dvD=$("iDvDung").value.trim()||null,qd=$("iQuyDoi").value.trim()===""?null:num($("iQuyDoi").value),kh=$("iKhui").value.trim()===""?null:Math.round(num($("iKhui").value));
+  const nh=$("iNhom").value,dvt=$("iDvt").value.trim()||null,dvD=CO_LY(nh)&&$("iDvDung").value.trim()||null,qd=!CO_LY(nh)||$("iQuyDoi").value.trim()===""?null:num($("iQuyDoi").value),kh=!LA_PHA(nh)||$("iKhui").value.trim()===""?null:Math.round(num($("iKhui").value));
   if(dvD&&dvD!==dvt&&!(qd>0))return toast(`Ghi 1 ${dvt||"đơn vị kho"} bằng bao nhiêu ${dvD}`);
   if(qd!==null&&!(qd>0))return toast("Số quy đổi phải lớn hơn 0");if(kh!==null&&(kh<0||kh>365))return toast("Số ngày dùng sau khi khui từ 0 đến 365");
-  const kieu=$("iKieu").value,nMin=doC($("iNMin").value),nMax=doC($("iNMax").value);
+  const kieu=LA_PHA($("iNhom").value)?$("iKieu").value:"",nMin=doC($("iNMin").value),nMax=doC($("iNMax").value);
   if(kieu==="bep"&&(Number.isNaN(nMin)||Number.isNaN(nMax)||nMin!=null&&nMax!=null&&nMin>nMax))return toast("Nhiệt độ chuẩn chưa đúng");
   /* chỉ gửi các cột loại hàng khi có dùng, để lưu hàng khô không phụ thuộc vào chúng */
   const loaiNhan=kieu||items.get(ma)?.kieu?{kieu:kieu||null,nhiet_min:kieu==="bep"?nMin:null,nhiet_max:kieu==="bep"?nMax:null}:{};
@@ -2166,7 +2166,18 @@ $("iSave").onclick=async()=>{const ma=$("iMa").value.trim().toUpperCase(),ten=$(
   if(error)return toast(errMsg(error));toast("Đã lưu "+ma);loadItems()};
 
 /* ---------- loại hàng khi nhận ---------- */
-const hienNhiet=()=>{for(const x of document.querySelectorAll(".wNhiet"))x.hidden=$("iKieu").value!=="bep"};
+const hienNhiet=()=>{for(const x of document.querySelectorAll(".wNhiet"))x.hidden=!LA_PHA($("iNhom").value)||$("iKieu").value!=="bep"};
+/* mỗi nhóm chỉ hiện ô và đơn vị của nhóm đó */
+const LA_PHA=n=>n==="NL"||n==="TP",CO_LY=n=>LA_PHA(n)||n==="BB";
+const DVT_NHOM={NL:["g","ml","kg","lít","hộp","chai","lon","gói","bịch"],TP:["g","kg","hộp","gói","bịch"],BB:["cái","cuộn","lốc","bịch","thùng","kg"],CC:["cái","bộ"],TB:["cái","bộ","máy"],TPH:["cái","chai","gói","can","bịch","cuộn","kg"]};
+const HINT_DVT={NL:"Đơn vị khi nhập hàng và đếm kho.",TP:"Đơn vị khi nhập hàng và đếm kho.",BB:"Đếm theo cái, cuộn, lốc…",CC:"Dụng cụ đếm theo cái hoặc bộ.",TB:"Thiết bị đếm theo cái, bộ, máy.",TPH:"Đếm theo cái, chai, gói, can…"};
+function hienNhom(){const n=$("iNhom").value,d=$("iDvt").value.trim()||"đơn vị",co=(c,h)=>{for(const x of document.querySelectorAll(c))x.hidden=h};
+  co(".wKieu",!LA_PHA(n));co(".wPha",!CO_LY(n));co(".wKhui",!LA_PHA(n));co(".wVach",!LA_PHA(n)&&!$("iVach").value.trim());hienNhiet();
+  $("dlDvt").innerHTML=(DVT_NHOM[n]||[]).map(v=>`<option value="${v}">`).join("");$("iDvt").placeholder=(DVT_NHOM[n]||[]).slice(0,4).join(", ");$("hDvt").textContent=HINT_DVT[n]||"";
+  $("lGia").textContent=`Giá nhập tham khảo (₫ / 1 ${d})`;const bb=n==="BB";
+  $("lgPha").textContent=bb?"Khi dùng cho mỗi ly (để tự trừ bao bì theo ly)":"Khi pha chế (để tự trừ kho theo ly)";$("lDvDung").textContent=bb?"Đơn vị khi dùng cho ly":"Đơn vị khi pha";
+  $("iDvDung").placeholder=bb?"cái, g…":"g, ml…";$("hDvDung").textContent=bb?"Để trống nếu dùng luôn đơn vị kho.":"Để trống nếu pha cũng dùng đơn vị kho.";$("iQuyDoi").placeholder=bb?"vd 1 cuộn màng ép được 2500 ly":"vd hộp 380 ml thì ghi 380"}
+$("iNhom").addEventListener("change",()=>{hienNhom();nhanQuyDoi()});$("iDvt").addEventListener("input",hienNhom);hienNhom();
 $("iKieu").onchange=hienNhiet;
 
 /* ---------- thanh mục con ---------- */
